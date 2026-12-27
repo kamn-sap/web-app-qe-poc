@@ -2,11 +2,11 @@
 
 - Result ID: `TR-004`
 - Execution date: 2026-12-27
-- Change request / PR: `PHASE3-E2E-CI` / PR pending
+- Change request / PR: `PHASE3-E2E-CI` / [#4](https://github.com/kamn-sap/web-app-qe-poc/pull/4)
 - Test design: [TD-004](../test-design/phase3-e2e-test-design.md)
 - Requirements / functions: `REQ-001`–`REQ-009`; `FUNC-001`–`FUNC-010`
 - Quality viewpoints: `QV-001`, `QV-002`, `QV-008`, `QV-011`, `QV-012`, `QV-017`, `QV-021`, `QV-022`, `QV-029`, `QV-031`
-- Tested source commit: `a43e978f06e278a319376feb42a6af97ad42218a`
+- Locally verified E2E source commit: `a43e978f06e278a319376feb42a6af97ad42218a`
 - Environment: Linux; Node.js `v26.15.0`; npm `12.2.3`; Docker Compose `2.40.3+ds1-0ubuntu1`; Playwright `1.56.1` (`mcr.microsoft.com/playwright:v1.56.1-noble`); existing AWS Emulator and DynamoDB Local Compose services.
 
 ## Test cases
@@ -54,12 +54,15 @@ The diagnostic run [52062581221](https://github.com/kamn-sap/web-app-qe-poc/acti
 
 The same exact local command, `docker compose run --rm backend npm test`, was rerun after the CI failure and passed all 8 tests (exit status 0). Failure collection now also includes DynamoDB Local and AWS Emulator logs.
 
+The final PR run [52063191021](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52063191021) tested commit `643d1c9aabfd062d12ddb116dc57266be014f010` and passed all workflow steps: backend typecheck and Vitest (8/8), frontend build, Compose validation/startup, API smoke, Playwright container build/typecheck, and E2E (`TC-018`–`TC-026`, 9/9; 0 failures/skips). Artifact upload and Compose teardown also passed. Its downloadable `e2e-evidence-52063191021-1` artifact was verified and contains `junit.xml` and `html-report/index.html`. The separate Markdown links check [52063190966](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52063190966) also passed.
+
 ## Failures, fixes, and unverified areas
 
 - The first E2E image build failed because the overlay's relative build context resolved outside the repository (`/home/tests`). The overlay now uses the repository root as context and maps artifacts explicitly.
 - The first runner request to `http://frontend:5173` received HTTP `403` from Vite's host validation. The runner now shares the frontend container's network namespace and connects to `http://localhost:5173`; application files were not changed.
 - The first PR workflow run stalled in the optional `npm run seed` step for more than six minutes after starting `tsx src/seed.ts`; it was cancelled and did not reach Vitest, smoke, or E2E. The fixed seed task is not required for auth or test setup, so CI now relies on environment-provided credentials and per-test isolated task creation/cleanup rather than this shared fixture.
-- The next PR workflow run failed 4 DynamoDB-dependent backend tests with 40-second timeouts, despite the same backend suite passing locally. The diagnostic run confirmed DynamoDB Local could not write its SQLite database because the mounted data directory ownership did not match the container user. CI now prepares the directory before startup; API smoke and E2E have not yet run successfully in CI.
+- The next PR workflow run failed 4 DynamoDB-dependent backend tests with 40-second timeouts, despite the same backend suite passing locally. The diagnostic run confirmed DynamoDB Local could not write its SQLite database because the mounted data directory ownership did not match the container user. CI now prepares the directory before startup; that failed run skipped API smoke and E2E.
+- The subsequent successful PR run passed every workflow step and confirmed all nine E2E cases in CI.
 - The initial parallel browser run overloaded the local Compose environment and failed 5 of 9 cases. Failed screenshots, video, Trace, and JUnit output were retained in the session evidence directory. The suite now uses one worker; later failures also exposed and fixed an edit-form locator that depended on a heading removed during edit, an asynchronous search response race, and a task locator collision for single-character titles.
 - Boundary-case iterations exposed test-helper issues: an invalid whitespace title was passed through a helper that asserted successful creation, and a generated over-limit title was only 41 characters. The suite now has separate valid-submit and submit-only helpers and explicitly constructs a 121-character title. No application behavior or expected specification result was changed.
 - An authorization assertion initially compared the whole API response including timestamps and attachment metadata. It now compares only the specified title/description values after the denied operations.
