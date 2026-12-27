@@ -32,9 +32,6 @@ jobs:
       - name: Start application and AWS emulator
         run: docker compose up --build --detach
 
-      - name: Seed test account
-        run: docker compose exec -T backend npm run seed
-
       - name: Backend Vitest
         run: docker compose run --rm backend npm test
 
