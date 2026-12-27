@@ -1,0 +1,59 @@
+# Phase 3 E2E test results
+
+- Result ID: `TR-004`
+- Execution date: 2026-12-27
+- Change request / PR: `PHASE3-E2E-CI` / PR pending
+- Test design: [TD-004](../test-design/phase3-e2e-test-design.md)
+- Requirements / functions: `REQ-001`–`REQ-009`; `FUNC-001`–`FUNC-010`
+- Quality viewpoints: `QV-001`, `QV-002`, `QV-008`, `QV-011`, `QV-012`, `QV-017`, `QV-021`, `QV-022`, `QV-029`, `QV-031`
+- Tested source commit: `a43e978f06e278a319376feb42a6af97ad42218a`
+- Environment: Linux; Node.js `v26.15.0`; npm `12.2.3`; Docker Compose `2.40.3+ds1-0ubuntu1`; Playwright `1.56.1` (`mcr.microsoft.com/playwright:v1.56.1-noble`); existing AWS Emulator and DynamoDB Local Compose services.
+
+## Test cases
+
+| Test ID (`TC-*`) | Status | Actual result | Evidence |
+| --- | --- | --- | --- |
+| `TC-018` | passed | Seed credentials authenticated in the browser and showed the task list. | Playwright JUnit/HTML report |
+| `TC-019` | passed | Invalid credentials showed an error and did not show the task list. | Playwright JUnit/HTML report |
+| `TC-020` | passed | Logout returned to the login form; reloading did not restore authenticated access. | Playwright JUnit/HTML report |
+| `TC-021` | passed | A uniquely marked task was created, edited, and deleted through the UI. | Playwright JUnit/HTML report |
+| `TC-022` | passed | Title and description partial searches matched case-insensitively; unmatched data was absent. | Playwright JUnit/HTML report |
+| `TC-023` | passed | Title lengths 1/120 were accepted; trimmed-empty/121 were rejected. Empty/2,000-code-point descriptions were accepted and 2,001 were rejected; invalid submissions were not persisted. | Playwright JUnit/HTML report |
+| `TC-024` | passed | A distinct signed test principal did not see the owner's task; GET/PATCH/DELETE returned `404`, and the owner data remained unchanged. | Playwright JUnit/HTML report |
+| `TC-025` | passed | Browser upload/download preserved bytes, deletion removed the attachment, and 10 MiB + 1 byte was rejected. | Playwright JUnit/HTML report |
+| `TC-026` | passed | A newly created task's visible event status reached `processed` before the 30-second deadline. | Playwright JUnit/HTML report |
+
+Final Playwright result: 9 tests passed, 0 failed, 0 skipped. The post-run owner-scoped API query found 0 tasks with the E2E run marker.
+
+## Checks
+
+Each listed command exited `0`.
+
+| Exact command / check | Exit status | Outcome |
+| --- | --- | --- |
+| `npm --prefix tests/e2e run typecheck` | 0 | Playwright suite TypeScript check passed. |
+| `docker compose build backend frontend` | 0 | Backend and frontend images built. |
+| `docker compose run --rm --no-deps --entrypoint npm backend run typecheck` | 0 | Backend TypeScript check passed. |
+| `docker compose run --rm --no-deps frontend npm run build` | 0 | Frontend TypeScript and production build passed. |
+| `docker compose config --quiet` | 0 | Base Compose configuration valid. |
+| `docker compose -f compose.yaml -f tests/e2e/compose.e2e.yaml config --quiet` | 0 | E2E overlay configuration valid. |
+| `docker compose up --build --detach` | 0 | Frontend, backend, worker, DynamoDB Local, and AWS Emulator started; emulator initialization completed. |
+| `docker compose exec -T backend npm run seed` | 0 | Seed command completed. The reused local DynamoDB volume already contained the fixed seed task; no seed task was used by the E2E cases. |
+| `docker compose run --rm backend npm test` | 0 | Vitest: 3 test files, 8 tests passed. |
+| `docker compose exec -T backend npm run smoke:api` | 0 | Login, validation, CRUD, search, processed event, S3 upload/download/delete, and logout passed. |
+| `docker compose -f compose.yaml -f tests/e2e/compose.e2e.yaml build e2e` | 0 | Pinned Playwright container built. |
+| `docker compose -f compose.yaml -f tests/e2e/compose.e2e.yaml run --rm e2e npm run typecheck` | 0 | TypeScript check passed in the Playwright container. |
+| `docker compose -f compose.yaml -f tests/e2e/compose.e2e.yaml run --rm e2e` | 0 | All 9 E2E cases passed in the Playwright container against the Compose frontend. |
+| `git diff --check` | 0 | No whitespace errors. |
+
+The GitHub Actions PR run and downloadable GitHub artifact are not yet verified; they will be recorded after the PR check completes. The workflow uploads Playwright HTML/JUnit reports and failure screenshots, video, Trace, and Compose backend/worker logs.
+
+## Failures, fixes, and unverified areas
+
+- The first E2E image build failed because the overlay's relative build context resolved outside the repository (`/home/tests`). The overlay now uses the repository root as context and maps artifacts explicitly.
+- The first runner request to `http://frontend:5173` received HTTP `403` from Vite's host validation. The runner now shares the frontend container's network namespace and connects to `http://localhost:5173`; application files were not changed.
+- The initial parallel browser run overloaded the local Compose environment and failed 5 of 9 cases. Failed screenshots, video, Trace, and JUnit output were retained in the session evidence directory. The suite now uses one worker; later failures also exposed and fixed an edit-form locator that depended on a heading removed during edit, an asynchronous search response race, and a task locator collision for single-character titles.
+- Boundary-case iterations exposed test-helper issues: an invalid whitespace title was passed through a helper that asserted successful creation, and a generated over-limit title was only 41 characters. The suite now has separate valid-submit and submit-only helpers and explicitly constructs a 121-character title. No application behavior or expected specification result was changed.
+- An authorization assertion initially compared the whole API response including timestamps and attachment metadata. It now compares only the specified title/description values after the denied operations.
+- The local database volume was reused and its pre-existing seed task had `eventStatus=failed`; it was not used as an E2E fixture. All E2E-created records used unique markers, successful-run cleanup was verified, and no database volume was removed.
+- Not covered: independent second-account login/provisioning, performance, accessibility audit, browser matrix, production AWS/IAM security, retry/DLQ/idempotency, and partial-failure recovery. See open questions in TD-004.
