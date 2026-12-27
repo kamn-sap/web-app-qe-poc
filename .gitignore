@@ -4,3 +4,8 @@ frontend/node_modules/
 frontend/dist/
 .local/dynamodb/*
 !.local/dynamodb/.gitkeep
+.env
+.env.*
+*.pem
+*.key
+emulator_credentials
