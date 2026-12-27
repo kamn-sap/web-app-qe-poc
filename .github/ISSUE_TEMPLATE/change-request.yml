@@ -1,0 +1,44 @@
+name: Change request
+description: Propose a traceable change to the PoC application or its quality process.
+title: "[Change] "
+labels:
+  - change-request
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the requested outcome and how it can be accepted. Link approved specifications where possible; unresolved behavior must be recorded as a question, not guessed.
+  - type: textarea
+    id: background
+    attributes:
+      label: Background and problem
+      description: Why is this change needed?
+      placeholder: Current situation and user impact
+    validations:
+      required: true
+  - type: textarea
+    id: requested-change
+    attributes:
+      label: Requested change
+      description: What should change? Include relevant REQ-* or FUNC-* IDs.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: State observable outcomes, including relevant normal and failure cases.
+      placeholder: |
+        - [ ] Given ..., when ..., then ...
+    validations:
+      required: true
+  - type: textarea
+    id: quality-impact
+    attributes:
+      label: Quality and test considerations
+      description: Known QV-* IDs, risks, compatibility, security, performance, or recovery concerns.
+  - type: textarea
+    id: references
+    attributes:
+      label: References and open questions
+      description: Link specifications and record decisions that need clarification.
