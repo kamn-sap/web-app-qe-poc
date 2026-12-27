@@ -9,6 +9,8 @@
 - テスト設計: [TD-002](../test-design/v1.0-test-design.md)
 - PR: [#2](https://github.com/kamn-sap/web-app-qe-poc/pull/2)（Draft）
 
+> 履歴スナップショット: 以下の S3/SQS 未確認事項は PR #2 時点の記録です。現在の対応状況は [AWS Emulator 変更分析](./change-analysis-aws-emulator-f009-f010.md) と [TR-003](../operations/aws-emulator-f009-f010-test-results.md) を参照してください。PR #2 の当時の判断・結果は変更しません。
+
 ## 背景と変更
 
 Phase 0 ではアプリの技術・要件・AWS 連携方式が未確定だった。本依頼でスタック、F001〜F010、データ所有者制約、Compose、仕様書・テスト設計・実行記録の作成が指定された。Phase 1 の文書は人間レビュー前の Draft とする。
