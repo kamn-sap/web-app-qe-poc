@@ -78,6 +78,17 @@ const requireSqs = () => {
   return sqsClient;
 };
 
+const sendS3 = async <Result>(send: () => Promise<Result>): Promise<Result> => {
+  try {
+    return await send();
+  } catch (error) {
+    if (error instanceof ApiError) {
+      throw error;
+    }
+    throw dependencyUnavailable("S3-compatible storage", error);
+  }
+};
+
 const validationError = (
   result: ReturnType<typeof validateTaskInput>,
 ): ApiError =>
@@ -209,8 +220,8 @@ export const createApp = () => {
     if (attachments.length > 0) {
       const client = requireS3();
       for (const attachment of attachments) {
-        await client.send(
-          new DeleteObjectCommand({ Bucket: config.s3Bucket, Key: attachment.key }),
+        await sendS3(() =>
+          client.send(new DeleteObjectCommand({ Bucket: config.s3Bucket, Key: attachment.key })),
         );
       }
     }
@@ -222,30 +233,33 @@ export const createApp = () => {
     const ownerId = getAuthenticatedUserId(request);
     const taskId = validateTaskId(pathParam(request, "taskId"));
     const task = await getTask(ownerId, taskId);
-    if (!request.file) {
+    const file = request.file;
+    if (!file) {
       throw new ApiError(400, "VALIDATION_ERROR", "A file is required");
     }
     const client = requireS3();
     const attachmentId = randomUUID();
-    const fileName = safeFileName(request.file.originalname);
+    const fileName = safeFileName(file.originalname);
     const key = `${ownerId}/${taskId}/${attachmentId}`;
     const attachment: AttachmentRecord = {
       attachmentId,
       key,
       fileName,
-      size: request.file.size,
-      contentType: request.file.mimetype || "application/octet-stream",
+      size: file.size,
+      contentType: file.mimetype || "application/octet-stream",
       createdAt: new Date().toISOString(),
     };
 
-    await client.send(
-      new PutObjectCommand({
-        Bucket: config.s3Bucket,
-        Key: key,
-        Body: request.file.buffer,
-        ContentLength: request.file.size,
-        ContentType: attachment.contentType,
-      }),
+    await sendS3(() =>
+      client.send(
+        new PutObjectCommand({
+          Bucket: config.s3Bucket,
+          Key: key,
+          Body: file.buffer,
+          ContentLength: file.size,
+          ContentType: attachment.contentType,
+        }),
+      ),
     );
 
     await addAttachment(ownerId, taskId, attachment);
@@ -266,13 +280,14 @@ export const createApp = () => {
         throw notFound();
       }
       const client = requireS3();
-      const result = await client.send(
-        new GetObjectCommand({ Bucket: config.s3Bucket, Key: attachment.key }),
+      const result = await sendS3(() =>
+        client.send(new GetObjectCommand({ Bucket: config.s3Bucket, Key: attachment.key })),
       );
       if (!result.Body) {
         throw dependencyUnavailable("S3-compatible storage");
       }
-      const content = await result.Body.transformToByteArray();
+      const body = result.Body;
+      const content = await sendS3(() => body.transformToByteArray());
       response
         .status(200)
         .type(attachment.contentType)
@@ -296,11 +311,10 @@ export const createApp = () => {
       if (!attachment) {
         throw notFound();
       }
-      await requireS3().send(
-        new DeleteObjectCommand({ Bucket: config.s3Bucket, Key: attachment.key }),
+      const client = requireS3();
+      await sendS3(() =>
+        client.send(new DeleteObjectCommand({ Bucket: config.s3Bucket, Key: attachment.key })),
       );
-      const { documentClient } = await import("./aws.js");
-      const { UpdateCommand } = await import("@aws-sdk/lib-dynamodb");
       await removeAttachment(ownerId, task, attachment);
       response.status(204).end();
     },

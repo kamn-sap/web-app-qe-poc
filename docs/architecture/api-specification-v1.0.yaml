@@ -4,8 +4,8 @@ info:
   version: 1.0.0
   description: |
     Draft API contract for REQ-001 through REQ-006 and FUNC-001 through FUNC-010.
-    See the Japanese functional and AWS integration specifications for unresolved
-    emulator availability and failure-atomicity decisions.
+    F009/F010 S3/SQS integration is verified with AWS Emulator; see the Japanese
+    AWS integration specification for remaining partial-failure decisions.
 servers:
   - url: http://localhost:3000
     description: Docker Compose development API

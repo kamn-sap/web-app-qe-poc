@@ -7,6 +7,7 @@
     "start": "tsx src/server.ts",
     "worker": "tsx src/worker.ts",
     "seed": "tsx src/seed.ts",
+    "init:aws": "node scripts/init-aws.mjs",
     "smoke:api": "node scripts/phase1-smoke.mjs",
     "test": "vitest run --testTimeout 40000",
     "typecheck": "tsc --noEmit"
@@ -16,6 +17,7 @@
     "@aws-sdk/client-s3": "3.864.0",
     "@aws-sdk/client-sqs": "3.864.0",
     "@aws-sdk/lib-dynamodb": "3.864.0",
+    "@smithy/node-http-handler": "4.14.2",
     "cookie-parser": "1.4.7",
     "express": "5.1.0",
     "jose": "6.1.0",

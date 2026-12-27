@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import request from "supertest";
 import { createApp } from "../src/app.js";
+import { config } from "../src/config.js";
 import { deleteTask, ensureTable } from "../src/store.js";
 
 describe("TC-002 authentication", () => {
@@ -29,7 +30,7 @@ describe("TC-002 authentication", () => {
 });
 
 describe("TC-009 AWS dependency failure", () => {
-  it("returns an explicit unavailable response when the SQS endpoint is not configured", async () => {
+  it("marks the saved task failed when the SQS queue URL is not configured", async () => {
     await ensureTable();
     const agent = request.agent(createApp());
     await agent
@@ -37,13 +38,24 @@ describe("TC-009 AWS dependency failure", () => {
       .send({ username: "demo", password: "demo-password" })
       .expect(204);
 
-    const result = await agent
-      .post("/api/tasks")
-      .send({ title: "queue unavailable" })
-      .expect(201);
+    const configuredQueueUrl = config.sqsQueueUrl;
+    config.sqsQueueUrl = undefined;
+    let taskId: string | undefined;
+    try {
+      const result = await agent
+        .post("/api/tasks")
+        .send({ title: "queue unavailable" })
+        .expect(201);
 
-    expect(result.body.eventStatus).toBe("failed");
-    expect(result.body.taskId).toBeTruthy();
-    await deleteTask("demo-user", result.body.taskId as string);
+      taskId = result.body.taskId as string;
+      expect(result.body.eventStatus).toBe("failed");
+      expect(taskId).toBeTruthy();
+      await agent.get(`/api/tasks/${taskId}/events`).expect(200, { taskId, status: "failed" });
+    } finally {
+      config.sqsQueueUrl = configuredQueueUrl;
+      if (taskId) {
+        await deleteTask("demo-user", taskId);
+      }
+    }
   });
 });

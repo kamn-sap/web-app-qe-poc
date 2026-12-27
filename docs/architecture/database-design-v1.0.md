@@ -36,7 +36,7 @@ GSI を要しない理由: v1.0 の検索はユーザーのタスク一覧を取
 | `createdAt` | String | ISO 8601 UTC |
 | `updatedAt` | String | ISO 8601 UTC |
 | `eventStatus` | String | `pending` / `processed` / `failed` |
-| `attachments` | List<Map> | S3 key、添付 ID、元ファイル名、サイズ、Content-Type、登録日時。サービス利用可否未決定。 |
+| `attachments` | List<Map> | S3 key、添付 ID、元ファイル名、サイズ、Content-Type、登録日時。実体は AWS Emulator の S3 `task-attachments` bucket に保存する。 |
 
 ### Seed 利用자
 
@@ -53,5 +53,5 @@ GSI を要しない理由: v1.0 の検索はユーザーのタスク一覧を取
 ## 保持・障害
 
 - DynamoDB 例外は API のエラー応答へ変換し、リクエスト成功を返さない。
-- 添付の実体は S3 互換ストレージを想定し、DynamoDB にはメタデータと object key を置く。S3 のサービスが未確定なため、実体/メタデータの部分失敗に対する確定した補償処理はない。
+- 添付の実体は AWS Emulator の S3 に、metadata と object key は DynamoDB に置く。S3 object と metadata の部分失敗に対する確定した補償処理はない。
 - Seed は開発・テスト環境に限定し、既定で本番用データを生成しない。

@@ -8,6 +8,8 @@
 - 仕様: [requirements v1.0](../requirements/requirements-v1.0.md)、[functional specifications v1.0](../specifications/functional-specifications-v1.0.md)、[TD-002](../test-design/v1.0-test-design.md)
 - AWS ローカルサービス: DynamoDB Local のみ起動。公式 S3/SQS emulator は未確認のため選定・起動していない。
 
+> 履歴記録: これは PR #2 時点の実行結果です。後続の AWS Emulator 検証は [TR-003](./aws-emulator-f009-f010-test-results.md) に別途記録し、この記録の未実行結果は遡及変更しません。
+
 | テスト ID (`TC-*`) | 状態 | 実結果 | 証跡 |
 | --- | --- | --- | --- |
 | `TC-001` | pass | Compose の frontend/backend/worker/DynamoDB Local が起動。frontend `200`、backend health `200`、seed は成功。worker は未構成 SQS を明示して待機。 | 下記 Compose/health/seed コマンド |
