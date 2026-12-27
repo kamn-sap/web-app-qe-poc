@@ -1,0 +1,35 @@
+{
+  "name": "task-app-backend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "worker": "tsx src/worker.ts",
+    "seed": "tsx src/seed.ts",
+    "smoke:api": "node scripts/phase1-smoke.mjs",
+    "test": "vitest run --testTimeout 40000",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "3.864.0",
+    "@aws-sdk/client-s3": "3.864.0",
+    "@aws-sdk/client-sqs": "3.864.0",
+    "@aws-sdk/lib-dynamodb": "3.864.0",
+    "cookie-parser": "1.4.7",
+    "express": "5.1.0",
+    "jose": "6.1.0",
+    "multer": "2.0.2"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "1.4.9",
+    "@types/express": "5.0.3",
+    "@types/multer": "2.0.0",
+    "@types/node": "22.18.6",
+    "@types/supertest": "6.0.3",
+    "supertest": "7.1.4",
+    "tsx": "4.20.5",
+    "typescript": "5.9.2",
+    "vitest": "3.2.4"
+  }
+}

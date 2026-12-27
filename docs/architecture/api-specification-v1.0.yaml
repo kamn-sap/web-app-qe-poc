@@ -1,0 +1,430 @@
+openapi: 3.1.0
+info:
+  title: Task Management API
+  version: 1.0.0
+  description: |
+    Draft API contract for REQ-001 through REQ-006 and FUNC-001 through FUNC-010.
+    See the Japanese functional and AWS integration specifications for unresolved
+    emulator availability and failure-atomicity decisions.
+servers:
+  - url: http://localhost:3000
+    description: Docker Compose development API
+tags:
+  - name: Authentication
+  - name: Tasks
+  - name: Attachments
+  - name: Events
+paths:
+  /api/auth/login:
+    post:
+      tags: [Authentication]
+      operationId: login
+      summary: Authenticate the seed user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username:
+                  type: string
+                  minLength: 1
+                password:
+                  type: string
+                  minLength: 1
+                  writeOnly: true
+      responses:
+        "204":
+          description: Authenticated; sets an HttpOnly SameSite=Strict cookie.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/auth/logout:
+    post:
+      tags: [Authentication]
+      operationId: logout
+      summary: Clear the authentication cookie
+      security:
+        - sessionCookie: []
+      responses:
+        "204":
+          description: Cookie cleared.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/auth/me:
+    get:
+      tags: [Authentication]
+      operationId: getCurrentUser
+      summary: Return the authenticated user
+      responses:
+        "200":
+          description: Authenticated user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [userId, username]
+                properties:
+                  userId:
+                    type: string
+                  username:
+                    type: string
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /api/tasks:
+    get:
+      tags: [Tasks]
+      operationId: listTasks
+      summary: List or search the authenticated user's tasks
+      parameters:
+        - in: query
+          name: search
+          required: false
+          schema:
+            type: string
+          description: Case-insensitive substring match against title or description.
+      responses:
+        "200":
+          description: Tasks scoped to the authenticated user. Ordering is unspecified.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Task"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/DependencyUnavailable"
+    post:
+      tags: [Tasks]
+      operationId: createTask
+      summary: Create a task and enqueue its creation event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskInput"
+      responses:
+        "201":
+          description: Task created. eventStatus indicates pending, processed, or failed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "503":
+          $ref: "#/components/responses/DependencyUnavailable"
+  /api/tasks/{taskId}:
+    parameters:
+      - $ref: "#/components/parameters/TaskId"
+    get:
+      tags: [Tasks]
+      operationId: getTask
+      summary: Get an owned task
+      responses:
+        "200":
+          description: Owned task.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/DependencyUnavailable"
+    patch:
+      tags: [Tasks]
+      operationId: updateTask
+      summary: Update an owned task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TaskPatch"
+      responses:
+        "200":
+          description: Updated task.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/DependencyUnavailable"
+    delete:
+      tags: [Tasks]
+      operationId: deleteTask
+      summary: Delete an owned task
+      responses:
+        "204":
+          description: Task deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/DependencyUnavailable"
+  /api/tasks/{taskId}/attachments:
+    parameters:
+      - $ref: "#/components/parameters/TaskId"
+    post:
+      tags: [Attachments]
+      operationId: uploadAttachment
+      summary: Upload an attachment to an owned task
+      description: Maximum file size is 10 MiB. File formats are unrestricted.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Attachment uploaded.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Attachment"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/DependencyUnavailable"
+  /api/tasks/{taskId}/attachments/{attachmentId}/content:
+    parameters:
+      - $ref: "#/components/parameters/TaskId"
+      - in: path
+        name: attachmentId
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      tags: [Attachments]
+      operationId: downloadAttachment
+      summary: Download an owned attachment
+      responses:
+        "200":
+          description: Attachment content.
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/DependencyUnavailable"
+    delete:
+      tags: [Attachments]
+      operationId: deleteAttachment
+      summary: Delete an owned attachment
+      responses:
+        "204":
+          description: Attachment deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/DependencyUnavailable"
+  /api/tasks/{taskId}/events:
+    parameters:
+      - $ref: "#/components/parameters/TaskId"
+    get:
+      tags: [Events]
+      operationId: getTaskEventStatus
+      summary: Get task creation event processing status
+      responses:
+        "200":
+          description: Current event processing status.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [taskId, status]
+                properties:
+                  taskId:
+                    type: string
+                    format: uuid
+                  status:
+                    type: string
+                    enum: [pending, processed, failed]
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/DependencyUnavailable"
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: task_session
+  parameters:
+    TaskId:
+      in: path
+      name: taskId
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    TaskInput:
+      type: object
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Trimmed; 1-120 Unicode code points.
+        description:
+          type: string
+          maxLength: 2000
+          description: Optional; up to 2,000 Unicode code points.
+      required: [title]
+    Task:
+      type: object
+      required: [taskId, title, description, createdAt, updatedAt, eventStatus, attachments]
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        eventStatus:
+          type: string
+          enum: [pending, processed, failed]
+        attachments:
+          type: array
+          items:
+            $ref: "#/components/schemas/Attachment"
+    TaskPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: Trimmed; 1-120 Unicode code points.
+        description:
+          type: string
+          maxLength: 2000
+          description: Optional; up to 2,000 Unicode code points.
+    Attachment:
+      type: object
+      required: [attachmentId, fileName, size, contentType, createdAt]
+      properties:
+        attachmentId:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        size:
+          type: integer
+          minimum: 0
+          maximum: 10485760
+        contentType:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field:
+                    type: string
+                  message:
+                    type: string
+  responses:
+    BadRequest:
+      description: Invalid request or input.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Authentication required or credentials rejected.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Resource not found or not owned by the authenticated user.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    DependencyUnavailable:
+      description: A required dependency is unavailable; success is not reported.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+security:
+  - sessionCookie: []
