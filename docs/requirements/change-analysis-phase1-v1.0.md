@@ -7,7 +7,7 @@
 - 要件: [requirements-v1.0.md](./requirements-v1.0.md)
 - 機能仕様: [functional-specifications-v1.0.md](../specifications/functional-specifications-v1.0.md)
 - テスト設計: [TD-002](../test-design/v1.0-test-design.md)
-- PR: 作成時に記録
+- PR: [#2](https://github.com/kamn-sap/web-app-qe-poc/pull/2)（Draft）
 
 ## 背景と変更
 

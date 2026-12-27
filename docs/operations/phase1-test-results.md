@@ -2,8 +2,9 @@
 
 - 実行結果 ID: `TR-002`
 - 実行日: 2026-12-27
-- 変更依頼 / PR: `PHASE1-V1.0` / 作成後にリンク
+- 変更依頼 / PR: `PHASE1-V1.0` / [#2](https://github.com/kamn-sap/web-app-qe-poc/pull/2)
 - 環境: Linux、Docker 29.1.3、Docker Compose 2.40.3、Node.js v26.15.1 / npm 11.21.3（コンテナ）、DynamoDB Local 3.3.2
+- 検証対象コミット: `6426dc30ef1ee83c03bd4d77b4ea49b762475a7b`
 - 仕様: [requirements v1.0](../requirements/requirements-v1.0.md)、[functional specifications v1.0](../specifications/functional-specifications-v1.0.md)、[TD-002](../test-design/v1.0-test-design.md)
 - AWS ローカルサービス: DynamoDB Local のみ起動。公式 S3/SQS emulator は未確認のため選定・起動していない。
 
