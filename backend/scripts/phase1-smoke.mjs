@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 const baseUrl = process.env.API_BASE_URL ?? "http://localhost:3000";
 const username = process.env.SEED_USERNAME ?? "demo";
 const password = process.env.SEED_PASSWORD ?? "demo-password";
+const expectEmulatorUnavailable = process.env.EXPECT_EMULATOR_UNAVAILABLE === "1";
 let sessionCookie;
 let taskId;
 
@@ -36,6 +37,21 @@ const expectStatus = async (response, expected, name) => {
     const details = await response.text();
     throw new Error(`${name}: expected ${expected}, received ${response.status}: ${details}`);
   }
+};
+
+const waitForEventStatus = async (expected) => {
+  const deadline = Date.now() + 30_000;
+  let lastStatus = "unavailable";
+  while (Date.now() < deadline) {
+    const response = await call("GET", `/api/tasks/${taskId}/events`);
+    await expectStatus(response, 200, "get event status");
+    lastStatus = (await response.json()).status;
+    if (lastStatus === expected) return;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error(
+    `event status did not reach ${expected} within 30 seconds; last status: ${lastStatus}`,
+  );
 };
 
 try {
@@ -73,9 +89,11 @@ try {
   await expectStatus(created, 201, "create task");
   const task = await created.json();
   taskId = task.taskId;
-  if (task.eventStatus !== "failed") {
-    throw new Error(`expected explicit failed event state without SQS, got ${task.eventStatus}`);
+  const expectedEventStatus = expectEmulatorUnavailable ? "failed" : "processed";
+  if (!["pending", expectedEventStatus].includes(task.eventStatus)) {
+    throw new Error(`expected event status pending or ${expectedEventStatus}, got ${task.eventStatus}`);
   }
+  await waitForEventStatus(expectedEventStatus);
 
   const search = await call("GET", "/api/tasks?search=SMOKE");
   await expectStatus(search, 200, "search tasks");
@@ -93,16 +111,54 @@ try {
   await expectStatus(updated, 200, "update task");
   await expectStatus(await call("GET", `/api/tasks/${taskId}`), 200, "get task");
 
-  const status = await call("GET", `/api/tasks/${taskId}/events`);
-  await expectStatus(status, 200, "get event status");
-  if ((await status.json()).status !== "failed") {
-    throw new Error("event status did not expose the missing SQS dependency");
-  }
-
   const form = new FormData();
-  form.append("file", new Blob(["smoke attachment"]), "smoke.txt");
-  const attachment = await call("POST", `/api/tasks/${taskId}/attachments`, form);
-  await expectStatus(attachment, 503, "attachment without configured S3");
+  const attachmentContent = Buffer.from([0, 1, 2, 127, 128, 255]);
+  form.append(
+    "file",
+    new Blob([attachmentContent], { type: "application/octet-stream" }),
+    "smoke.bin",
+  );
+  const attachmentResponse = await call("POST", `/api/tasks/${taskId}/attachments`, form);
+  if (expectEmulatorUnavailable) {
+    await expectStatus(attachmentResponse, 503, "attachment with stopped AWS Emulator");
+    const taskAfterFailure = await call("GET", `/api/tasks/${taskId}`);
+    await expectStatus(taskAfterFailure, 200, "get task after S3 failure");
+    if ((await taskAfterFailure.json()).attachments.length !== 0) {
+      throw new Error("failed S3 upload created attachment metadata");
+    }
+  } else {
+    await expectStatus(attachmentResponse, 201, "upload attachment");
+    const attachment = await attachmentResponse.json();
+    const downloaded = await call(
+      "GET",
+      `/api/tasks/${taskId}/attachments/${attachment.attachmentId}/content`,
+    );
+    await expectStatus(downloaded, 200, "download attachment");
+    const downloadedBytes = Buffer.from(await downloaded.arrayBuffer());
+    if (!downloadedBytes.equals(attachmentContent)) {
+      throw new Error("downloaded attachment content differs from uploaded bytes");
+    }
+    if (!downloaded.headers.get("content-type")?.startsWith("application/octet-stream")) {
+      throw new Error("downloaded attachment content type did not match");
+    }
+
+    await expectStatus(
+      await call(
+        "DELETE",
+        `/api/tasks/${taskId}/attachments/${attachment.attachmentId}/content`,
+      ),
+      204,
+      "delete attachment",
+    );
+    await expectStatus(
+      await call(
+        "GET",
+        `/api/tasks/${taskId}/attachments/${attachment.attachmentId}/content`,
+      ),
+      404,
+      "get deleted attachment",
+    );
+  }
 
   await expectStatus(await call("DELETE", `/api/tasks/${taskId}`), 204, "delete task");
   taskId = undefined;
@@ -112,7 +168,7 @@ try {
   await expectStatus(await call("GET", "/api/auth/me"), 401, "request after logout");
 
   console.info(
-    "PASS: login, validation, task CRUD, search, event failure state, S3 failure, and logout",
+    `PASS: login, validation, task CRUD, search, event ${expectedEventStatus}, S3 ${expectEmulatorUnavailable ? "failure" : "upload/download/delete"}, and logout`,
   );
 } finally {
   if (taskId && sessionCookie) {

@@ -1,4 +1,23 @@
 services:
+  aws-emulator:
+    build:
+      context: ./infra/aws-emulator
+    environment:
+      EMULATOR_BIND_ADDRESS: 0.0.0.0
+    volumes:
+      - aws-emulator-home:/home/emulator/.aws/emulator
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl --silent --show-error --fail --cacert /home/emulator/.aws/emulator/9297/ca.pem https://127.0.0.1:9297/__admin/health",
+        ]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+      start_period: 5s
+    restart: unless-stopped
+
   dynamodb-local:
     image: amazon/dynamodb-local:latest
     command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "./data"]
@@ -23,14 +42,28 @@ services:
       SEED_USERNAME: ${SEED_USERNAME:-demo}
       SEED_PASSWORD: ${SEED_PASSWORD:-demo-password}
       SEED_USER_ID: ${SEED_USER_ID:-demo-user}
-      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-https://aws-emulator:9297}
       S3_BUCKET: ${S3_BUCKET:-task-attachments}
-      SQS_ENDPOINT: ${SQS_ENDPOINT:-}
+      SQS_ENDPOINT: ${SQS_ENDPOINT:-https://aws-emulator:9297}
       SQS_QUEUE_URL: ${SQS_QUEUE_URL:-}
+      AWS_EMULATOR_TLS_SERVERNAME: localhost
+      EMULATOR_CREDENTIALS_FILE: /aws-emulator/9297/emulator_credentials
+      AWS_EMULATOR_STATE_FILE: /aws-emulator-state/sqs-queue-url
+      NODE_EXTRA_CA_CERTS: /aws-emulator/9297/ca.pem
+    entrypoint: ["sh", "/app/scripts/with-emulator-config.sh"]
+    command: ["npm", "run", "dev"]
     ports:
       - "3000:3000"
+    volumes:
+      - aws-emulator-home:/aws-emulator:ro
+      - aws-emulator-state:/aws-emulator-state:ro
     depends_on:
-      - dynamodb-local
+      aws-emulator:
+        condition: service_healthy
+      dynamodb-local:
+        condition: service_started
+      aws-emulator-init:
+        condition: service_completed_successfully
     restart: on-failure
 
   worker:
@@ -43,11 +76,50 @@ services:
       AWS_SECRET_ACCESS_KEY: local
       DYNAMODB_ENDPOINT: http://dynamodb-local:8000
       DYNAMODB_TABLE: TaskApp
-      SQS_ENDPOINT: ${SQS_ENDPOINT:-}
+      SQS_ENDPOINT: ${SQS_ENDPOINT:-https://aws-emulator:9297}
       SQS_QUEUE_URL: ${SQS_QUEUE_URL:-}
+      AWS_EMULATOR_TLS_SERVERNAME: localhost
+      EMULATOR_CREDENTIALS_FILE: /aws-emulator/9297/emulator_credentials
+      AWS_EMULATOR_STATE_FILE: /aws-emulator-state/sqs-queue-url
+      NODE_EXTRA_CA_CERTS: /aws-emulator/9297/ca.pem
+    entrypoint: ["sh", "/app/scripts/with-emulator-config.sh"]
+    volumes:
+      - aws-emulator-home:/aws-emulator:ro
+      - aws-emulator-state:/aws-emulator-state:ro
     depends_on:
-      - dynamodb-local
+      aws-emulator:
+        condition: service_healthy
+      dynamodb-local:
+        condition: service_started
+      aws-emulator-init:
+        condition: service_completed_successfully
     restart: on-failure
+
+  aws-emulator-init:
+    build:
+      context: ./backend
+    command: ["npm", "run", "init:aws"]
+    environment:
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      S3_ENDPOINT: ${S3_ENDPOINT:-https://aws-emulator:9297}
+      S3_BUCKET: ${S3_BUCKET:-task-attachments}
+      SQS_ENDPOINT: ${SQS_ENDPOINT:-https://aws-emulator:9297}
+      SQS_QUEUE_NAME: task-created-events
+      AWS_EMULATOR_TLS_SERVERNAME: localhost
+      EMULATOR_CREDENTIALS_FILE: /aws-emulator/9297/emulator_credentials
+      AWS_EMULATOR_STATE_FILE: /aws-emulator-state/sqs-queue-url
+      AWS_EMULATOR_INITIALIZER: "1"
+      NODE_EXTRA_CA_CERTS: /aws-emulator/9297/ca.pem
+    entrypoint: ["sh", "/app/scripts/with-emulator-config.sh"]
+    volumes:
+      - aws-emulator-home:/aws-emulator:ro
+      - aws-emulator-state:/aws-emulator-state
+    depends_on:
+      aws-emulator:
+        condition: service_healthy
+    restart: "no"
 
   frontend:
     build:
@@ -57,3 +129,7 @@ services:
     depends_on:
       - backend
     restart: on-failure
+
+volumes:
+  aws-emulator-home:
+  aws-emulator-state:

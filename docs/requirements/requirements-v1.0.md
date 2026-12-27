@@ -5,7 +5,8 @@
 - Review date: 2026-12-27
 - Change analysis: [Phase 1 変更分析](./change-analysis-phase1-v1.0.md)
 - Functional specifications: [機能仕様書 v1.0](../specifications/functional-specifications-v1.0.md)
-- Test design: [TD-002](../test-design/v1.0-test-design.md)
+- Test design: [TD-002](../test-design/v1.0-test-design.md)、[TD-003](../test-design/aws-emulator-f009-f010-test-design.md)
+- F009/F010 execution: [TR-003](../operations/aws-emulator-f009-f010-test-results.md)
 - Architecture: [アーキテクチャ v1.0](../architecture/architecture-v1.0.md)
 
 ## 要件
@@ -31,14 +32,11 @@
 | C-003 | 永続データベースは AWS 公式 DynamoDB Local。PostgreSQL を使わない。 | 依頼者 | 指定済み |
 | C-004 | AWS 公式エミュレーターで S3/SQS が使えない場合、MinIO、ElasticMQ 等の代替を選ばず、未決定事項として残す。 | 依頼者 | 指定済み |
 | C-005 | タイトル上限120文字、説明上限2,000文字、複数添付、10 MiB/ファイル、形式制限なし、環境変数で seed 資格情報を与える。 | 依頼者 | 暫定案を承認済み |
-| C-006 | S3/SQS 公式エミュレーターが利用可能であるとは仮定しない。DynamoDB Local のみ公式資料で存在を確認。 | AWS サービス選択 | 確認継続中 |
+| C-006 | S3/SQS は AWS 公式 AWS Emulator を用いる。Compose 用 image は公式 Docker guide に従い build する。 | AWS サービス選択 | AWS Emulator の S3/SQS 実連携を検証済み（詳細は AWS 連携仕様と TR-003） |
 
 ## 未決定事項
 
 | 質問 | 影響する要件 | 影響 |
 | --- | --- | --- |
-| AWS が公式に提供・保守する S3 互換のローカルエミュレーターは本 PoC の環境で利用可能か。 | REQ-005、REQ-007 | 利用不可の場合、添付機能を Compose で実行・検証できない。代替手段は依頼者の明示承認まで選ばない。 |
-| AWS が公式に提供・保守する SQS 互換のローカルエミュレーターは本 PoC の環境で利用可能か。 | REQ-006、REQ-007 | 利用不可の場合、イベント送信・ワーカー処理を Compose で実行・検証できない。代替手段は依頼者の明示承認まで選ばない。 |
-| S3/SQS のローカルエミュレーターが利用不可と確定した場合、代替手段を採用するか、当該機能を保留するか。 | REQ-005、REQ-006 | F009/F010 の完成条件と受入判断に影響する。 |
-| 公式エミュレーターの可否が確定するまで、F009/F010 の AWS 依存部分を実装・実行対象に含めるか。 | REQ-005、REQ-006 | サービス接続情報と Compose の全機能検証範囲に影響する。 |
+| AWS Emulator の package version をどの release に固定するか。現状は公式 Docker guide の `LTS/latest` を使用。 | REQ-007 | 将来の image rebuild で package version が更新される。現行検証版と commit は AWS 連携仕様/TR-003 に記録。 |
 | タスク一覧の並び順・ページング閾値を定義するか。 | REQ-003 | 大量データ時の一覧表示と検索性能に影響する。 |

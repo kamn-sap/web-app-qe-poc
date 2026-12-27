@@ -1,12 +1,12 @@
 # 機能仕様書 v1.0
 
 - Version: 1.0
-- Status: Draft（人間レビュー・承認前）
+- Status: Draft（人間レビュー・承認前。FUNC-009/010 実連携は [TR-003](../operations/aws-emulator-f009-f010-test-results.md) で検証済み）
 - 関連要件: [REQ-001〜REQ-009](../requirements/requirements-v1.0.md)
 - API: [OpenAPI v1.0](../architecture/api-specification-v1.0.yaml)
 - データ: [DynamoDB 設計 v1.0](../architecture/database-design-v1.0.md)
 - AWS 連携: [AWS 連携仕様 v1.0](../architecture/aws-integration-v1.0.md)
-- テスト設計: [TD-002](../test-design/v1.0-test-design.md)
+- テスト設計: [TD-002](../test-design/v1.0-test-design.md)、[TD-003](../test-design/aws-emulator-f009-f010-test-design.md)
 
 ## 機能一覧
 
@@ -81,9 +81,9 @@
 
 - 関連要件: `REQ-002`、`REQ-005`。品質観点: `QV-002`、`QV-021`、`QV-022`。
 - 事前条件: 認証済み、自分のタスク ID。
-- 正常系: `DELETE /api/tasks/{taskId}` はタスクを削除する。関連 S3 オブジェクトの削除要否と部分失敗時の回復手順は AWS 連携の未決定事項に従う。
+- 正常系: `DELETE /api/tasks/{taskId}` は、添付があれば S3 object を削除してから DynamoDB のタスクを削除する。
 - 異常系: 未認証 `401`、他者/不在 ID `404`。依存サービスエラーは明示する。
-- 受入条件: 他利用者データを変更せず、削除の失敗を成功として返さない。
+- 受入条件: 他利用者データを変更せず、S3/DynamoDB 障害は成功として返さない。S3 object の一部削除後に後続削除が失敗する部分成功の回復保証は未決定。
 
 ### FUNC-007 — F007 タスク検索
 
@@ -107,12 +107,14 @@
 - 事前条件: 認証済みで自分のタスクを指定。ファイルサイズは10 MiB 以下。
 - 正常系: 添付を S3 互換ストレージへ保存し、所有者・タスクに紐づくメタデータを返す。取得は認可後にストリームする。削除は添付と関連オブジェクトを削除する。
 - 異常系: 10 MiB 超過は `400`、他者/不在のタスクまたは添付は `404`、S3 不通/未構成は `503`。
-- 未決定: 公式 S3 エミュレーターの有無が未確認のため、実際のストレージ接続先は未指定。添付のメタデータ整合性と削除の部分失敗時の回復条件を確定できない。
+- 実装・検証: AWS Emulator の S3 bucket `task-attachments` を使用する。upload/download/delete の実連携、複数添付、10 MiB 超過、Emulator 停止時の `503` を `TD-003` / `TR-003` で検証した。
+- 未決定: S3 object 操作と DynamoDB metadata 操作の部分失敗時の補償・回復条件。
 
 ### FUNC-010 — F010 非同期イベント
 
 - 関連要件: `REQ-006`。品質観点: `QV-008`、`QV-017`、`QV-019`、`QV-022`、`QV-031`。
 - 正常系: タスク作成イベントを SQS 互換キューへ送信する。ワーカーはメッセージを受け取り、対象タスクの処理状態を `processed` にしてメッセージを削除する。`GET /api/tasks/{taskId}/events` で状態を参照する。
 - 異常系: SQS 未構成/不通時は成功扱いしない。処理失敗時の再試行、DLQ、重複排除、メッセージ保持期間は未決定。
-- 未決定: 公式 SQS エミュレーターの有無が未確認のため、ローカルでのエンドツーエンド実行は未承認。
+- 実装・検証: AWS Emulator の SQS queue `task-created-events` を使用する。実際の送信・worker 処理・`processed` 状態と、Emulator 停止時の保存済み task / `failed` 状態を bounded polling と smoke で検証した（`TD-003` / `TR-003`）。
+- 未決定: SQS の再試行、DLQ、重複排除、メッセージ保持期間、および受理後応答喪失時の保証。
 - 受入条件: 正常なイベントの処理済み状態が API から確認でき、AWS 障害が成功レスポンスに偽装されない。

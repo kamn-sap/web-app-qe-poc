@@ -4,7 +4,30 @@
 
 ## 現在の状態
 
-このリポジトリでは Phase 0（Copilot 開発基盤）を整備しています。対象アプリの技術選定、v1.0 の要件・仕様、および AWS Emulator の選定は未確定です。これらを確定事項として扱った実装は行いません。
+Phase 1 のタスク管理 Web アプリ v1.0 を実装し、AWS 公式 DynamoDB Local と AWS Emulator の S3/SQS を Docker Compose で起動できます。S3/SQS の実連携、worker 処理、依存サービス停止時の挙動は [TR-003](./docs/operations/aws-emulator-f009-f010-test-results.md) に記録します。仕様上の未決定事項は各変更分析と PR に残します。
+
+## Phase 1 の起動と検証
+
+Docker と Docker Compose を用意し、リポジトリルートで次を実行します。
+
+```sh
+docker compose up --build -d
+docker compose exec backend npm run seed
+docker compose run --rm backend npm test
+docker compose exec backend npm run smoke:api
+```
+
+AWS Emulator は公式手順に従い Dockerfile からビルドします。起動時に S3 bucket `task-attachments` と SQS queue `task-created-events` を初期化します。Emulator の S3/SQS リソースはメモリ上にあり、Emulator 再起動で失われます。停止後は下記の `--force-recreate` で再初期化し、Backend/Worker に新しい credential と CA を読み込ませます。
+
+S3/SQS の停止時動作は、通常の smoke 完了後に次の手順で確認します。停止中は添付 upload が `503`、タスク作成イベントが `failed` となることを確認します。Emulator を起動し直した後は Emulator の認証情報が更新されるため、Compose 全体を再作成して接続を再初期化します。
+
+```sh
+docker compose stop aws-emulator
+docker compose exec backend env EXPECT_EMULATOR_UNAVAILABLE=1 npm run smoke:api
+docker compose up --build -d --force-recreate
+```
+
+詳細な構成と検証範囲は [AWS 連携仕様](./docs/architecture/aws-integration-v1.0.md)、[TD-003](./docs/test-design/aws-emulator-f009-f010-test-design.md)、[TR-003](./docs/operations/aws-emulator-f009-f010-test-results.md) を参照してください。
 
 ## 開発時の参照先
 
