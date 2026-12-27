@@ -2,7 +2,7 @@
 
 - Result ID: `TR-003`
 - Execution date: 2026-12-27
-- Change request / PR: `AWS-EMULATOR-F009-F010` / PR to be created
+- Change request / PR: `AWS-EMULATOR-F009-F010` / [#3](https://github.com/kamn-sap/web-app-qe-poc/pull/3)
 - Test design: [TD-003](../test-design/aws-emulator-f009-f010-test-design.md)
 - Baseline execution record: [TR-002](./phase1-test-results.md) (historical; this report adds later F009/F010 results)
 - Requirements / functions: `REQ-002`, `REQ-005`, `REQ-006`, `REQ-007`; `FUNC-004`, `FUNC-006`, `FUNC-009`, `FUNC-010`
