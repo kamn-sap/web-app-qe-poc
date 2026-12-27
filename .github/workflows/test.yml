@@ -29,6 +29,11 @@ jobs:
       - name: Validate Compose configuration
         run: docker compose config --quiet
 
+      - name: Prepare DynamoDB Local data directory
+        run: |
+          mkdir -p .local/dynamodb
+          sudo chown 1000:1000 .local/dynamodb
+
       - name: Start application and AWS emulator
         run: docker compose up --build --detach
 
@@ -47,7 +52,7 @@ jobs:
       - name: Playwright E2E
         run: docker compose -f compose.yaml -f tests/e2e/compose.e2e.yaml run --rm e2e
 
-      - name: Collect backend and worker logs on failure
+      - name: Collect service logs on failure
         if: failure()
         run: |
           mkdir -p tests/e2e/artifacts
