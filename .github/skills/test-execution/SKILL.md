@@ -12,3 +12,27 @@ description: Run the checks applicable to a change and record reproducible resul
 5. State which checks were not run and why. Never claim success for an unexecuted check.
 
 For asynchronous processing, use a bounded condition-based poll and report its timeout; do not use a fixed sleep as the success criterion.
+
+## Input
+
+- Recorded test design and cases in `docs/test-design/`.
+- Approved requirements and specifications relevant to the checks.
+- Test commands and environment instructions already documented by the project.
+
+## Output
+
+- Test execution records using `templates/test-results.md`, stored under `docs/operations/` and identified by `TR-*`.
+- Exact commands, outcomes, environment details, and relevant failure evidence.
+
+## Completion criteria
+
+- [ ] Applicable checks are run without altering or suppressing failures.
+- [ ] Each result is linked to its `TC-*` and a `TR-*` execution record.
+- [ ] Commands, environment details, exit status, and evidence are reproducible.
+- [ ] Failed and not-run checks are explicitly reported with reasons.
+
+## References
+
+- Templates: [`templates/test-results.md`](../../../templates/test-results.md), [`templates/test-cases.md`](../../../templates/test-cases.md)
+- Execution records: [`docs/operations/`](../../../docs/operations/)
+- Requirements and test design: [`docs/requirements/`](../../../docs/requirements/), [`docs/specifications/`](../../../docs/specifications/), [`docs/test-design/`](../../../docs/test-design/)
