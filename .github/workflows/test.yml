@@ -51,7 +51,9 @@ jobs:
         if: failure()
         run: |
           mkdir -p tests/e2e/artifacts
-          docker compose logs --no-color backend worker > tests/e2e/artifacts/container-logs.txt
+          docker compose logs --no-color \
+            backend worker dynamodb-local aws-emulator aws-emulator-init \
+            > tests/e2e/artifacts/container-logs.txt
 
       - name: Upload E2E evidence and reports
         if: always()
