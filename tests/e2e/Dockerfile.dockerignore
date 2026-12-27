@@ -1,0 +1,6 @@
+.git
+.local
+backend/node_modules
+frontend/node_modules
+tests/e2e/node_modules
+tests/e2e/artifacts

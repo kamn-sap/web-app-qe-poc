@@ -1,0 +1,16 @@
+services:
+  e2e:
+    build:
+      context: .
+      dockerfile: tests/e2e/Dockerfile
+    environment:
+      E2E_BASE_URL: http://localhost:5173
+      SEED_USERNAME: ${SEED_USERNAME:-demo}
+      SEED_PASSWORD: ${SEED_PASSWORD:-demo-password}
+      SEED_USER_ID: ${SEED_USER_ID:-demo-user}
+      JWT_SECRET: ${JWT_SECRET:-local-development-only-secret-change-me}
+    volumes:
+      - ./tests/e2e/artifacts:/workspace/tests/e2e/artifacts
+    depends_on:
+      - frontend
+    network_mode: service:frontend

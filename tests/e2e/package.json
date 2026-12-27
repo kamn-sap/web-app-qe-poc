@@ -1,0 +1,15 @@
+{
+  "name": "task-app-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1",
+    "@types/node": "22.18.6",
+    "jose": "6.1.0",
+    "typescript": "5.9.2"
+  }
+}
