@@ -1,0 +1,362 @@
+# 管理ルール: ISO の分類（characteristic / subcharacteristic）と PoC 独自の Web 観点（web_viewpoint）を区別する。
+viewpoints:
+  - id: QV-001
+    characteristic: Functional suitability
+    subcharacteristic: Functional completeness
+    web_viewpoint: 承認済み要件で定義された画面、API、業務フローがすべて提供されることを確認する。
+    verification_method: "E2E"
+    applicable_condition: 画面または複数の機能を通じて要件を満たす必要がある場合に適用する。
+    pass_criteria: 対象となる承認済み要件の機能が欠落なく提供され、定義済みの結果と一致する。
+    automation: partial
+    related_requirements: []
+  - id: QV-002
+    characteristic: Functional suitability
+    subcharacteristic: Functional correctness
+    web_viewpoint: 入力、状態、権限が異なる場合を含め、画面と API の処理結果が承認済み仕様どおりであることを確認する。
+    verification_method: "APIテスト"
+    applicable_condition: 処理結果の正確性を入力と期待値の対応で判定できる場合に適用する。
+    pass_criteria: 定義済みの入力ごとに、返却値と永続化された状態が仕様上の期待値と一致する。
+    automation: "yes"
+    related_requirements: []
+  - id: QV-003
+    characteristic: Functional suitability
+    subcharacteristic: Functional appropriateness
+    web_viewpoint: 画面や API の機能が、利用者の業務目的を不要な手順なしで達成できることを確認する。
+    verification_method: "レビュー"
+    applicable_condition: 画面・操作・API の構成が業務目的に適しているかを評価する場合に適用する。
+    pass_criteria: 承認済みユースケースの目的を満たし、必要性が説明できない手順や操作を要求しない。
+    automation: partial
+    related_requirements: []
+  - id: QV-004
+    characteristic: Performance efficiency
+    subcharacteristic: Time behaviour
+    web_viewpoint: 代表的な画面操作と API 要求の応答時間を、承認済みの負荷条件と時間基準に照らして測定する。
+    verification_method: "性能テスト"
+    applicable_condition: 応答時間の目標値と負荷条件が承認済み仕様で定義されている場合に適用する。
+    pass_criteria: 指定された負荷条件で測定した応答時間が、各処理の承認済み目標値以内である。
+    automation: "yes"
+    related_requirements: []
+  - id: QV-005
+    characteristic: Performance efficiency
+    subcharacteristic: Resource utilization
+    web_viewpoint: 代表的な処理中の CPU、メモリ、通信量などのリソース消費を計測し、継続利用時の増加も確認する。
+    verification_method: "性能テスト"
+    applicable_condition: 対象環境とリソース使用量の計測基準が決まっている場合に適用する。
+    pass_criteria: 指定負荷での消費量と増加傾向が、承認済みのリソース上限内に収まる。
+    automation: partial
+    related_requirements: []
+  - id: QV-006
+    characteristic: Performance efficiency
+    subcharacteristic: Capacity
+    web_viewpoint: 同時利用者数、データ量、要求率を段階的に増やし、容量限界付近での処理と制限動作を確認する。
+    verification_method: "性能テスト"
+    applicable_condition: 容量目標や最大処理量を定義する機能・環境に適用する。
+    pass_criteria: 承認済み容量目標を満たし、上限超過時は仕様で定義された制御が行われる。
+    automation: "yes"
+    related_requirements: []
+  - id: QV-007
+    characteristic: Compatibility
+    subcharacteristic: Co-existence
+    web_viewpoint: 他のアプリケーションやブラウザタブと同じ利用環境で動作させ、資源や状態の干渉を確認する。
+    verification_method: "E2E"
+    applicable_condition: 他のアプリケーションとの同時利用が想定される場合に適用する。
+    pass_criteria: 定義された共存環境で、対象アプリの機能と他アプリの動作を阻害しない。
+    automation: partial
+    related_requirements: []
+  - id: QV-008
+    characteristic: Compatibility
+    subcharacteristic: Interoperability
+    web_viewpoint: 外部 API や連携サービスとのデータ交換で、形式、意味、エラー応答が双方の契約に一致することを確認する。
+    verification_method: "結合テスト"
+    applicable_condition: 外部システムまたはサービスとデータ交換する場合に適用する。
+    pass_criteria: 合意済みインターフェース契約に従ってデータを交換し、定義済みの失敗応答を処理する。
+    automation: "yes"
+    related_requirements: []
+  - id: QV-009
+    characteristic: Interaction capability
+    subcharacteristic: Appropriateness recognizability
+    web_viewpoint: 初回利用者が画面の目的と利用可能な操作をラベル、構成、状態表示から把握できることを確認する。
+    verification_method: "レビュー"
+    applicable_condition: 利用者が画面から機能や操作方法を識別する必要がある場合に適用する。
+    pass_criteria: 代表的な利用者が画面の目的と主要操作を明確に識別できる。
+    automation: "no"
+    related_requirements: []
+  - id: QV-010
+    characteristic: Interaction capability
+    subcharacteristic: Learnability
+    web_viewpoint: 新規利用者が主要な画面遷移と操作手順を学び、支援なしで代表的なタスクを完了できるか確認する。
+    verification_method: "レビュー"
+    applicable_condition: 新規利用者が操作を習得する必要のあるユーザーインターフェースに適用する。
+    pass_criteria: 代表的なタスクの手順が画面と関連ヘルプから理解でき、承認済みシナリオを完了できる。
+    automation: "no"
+    related_requirements: []
+  - id: QV-011
+    characteristic: Interaction capability
+    subcharacteristic: Operability
+    web_viewpoint: 主要操作、ナビゲーション、設定変更が、承認済みの入力方式と画面状態に沿って実行できることを確認する。
+    verification_method: "E2E"
+    applicable_condition: 利用者が画面上の操作を通じて機能を制御する場合に適用する。
+    pass_criteria: 対象操作を仕様どおりに実行でき、操作後の状態と利用可能な選択肢が正しく示される。
+    automation: partial
+    related_requirements: []
+  - id: QV-012
+    characteristic: Interaction capability
+    subcharacteristic: User error protection
+    web_viewpoint: 誤入力や取り消しにくい操作に対し、予防、確認、回復の手段が仕様どおり提示されることを確認する。
+    verification_method: "E2E"
+    applicable_condition: 入力誤りや破壊的・不可逆な操作が起こり得る場合に適用する。
+    pass_criteria: 想定される利用者エラーが適切に防止または説明され、定義された回復操作を実行できる。
+    automation: partial
+    related_requirements: []
+  - id: QV-013
+    characteristic: Interaction capability
+    subcharacteristic: User engagement
+    web_viewpoint: 画面の応答や状態表示が一貫し、利用者が作業の継続状況を理解できることを利用者評価で確認する。
+    verification_method: "レビュー"
+    applicable_condition: 作業の継続性や利用者の関与がユーザー体験に影響する場合に適用する。
+    pass_criteria: 対象利用者の評価で、操作の一貫性と作業状況の把握に重大な阻害要因がない。
+    automation: "no"
+    related_requirements: []
+  - id: QV-014
+    characteristic: Interaction capability
+    subcharacteristic: Inclusivity
+    web_viewpoint: 多様な能力、言語、利用環境を想定し、キーボード操作、支援技術、表示設定を含む利用可否を確認する。
+    verification_method: "E2E"
+    applicable_condition: 異なる能力・言語・環境の利用者を支援することが求められる場合に適用する。
+    pass_criteria: 対象として定義された利用者が、適用するアクセシビリティ要件を満たして主要操作を完了できる。
+    automation: partial
+    related_requirements: []
+  - id: QV-015
+    characteristic: Interaction capability
+    subcharacteristic: User assistance
+    web_viewpoint: ヘルプ、入力例、エラーメッセージが操作の文脈に沿って利用者の問題解決を支援することを確認する。
+    verification_method: "レビュー"
+    applicable_condition: 利用者向けの説明、ヘルプ、入力支援を提供する場合に適用する。
+    pass_criteria: 定義された利用者の疑問や入力エラーに対し、関連する説明から次の対応を判断できる。
+    automation: partial
+    related_requirements: []
+  - id: QV-016
+    characteristic: Interaction capability
+    subcharacteristic: Self-descriptiveness
+    web_viewpoint: 操作中に必要なラベル、状態、結果が適切な時点で提示され、画面単独で状況を理解できることを確認する。
+    verification_method: "レビュー"
+    applicable_condition: 画面上の表示から操作や状態を理解する必要がある場合に適用する。
+    pass_criteria: 利用者が追加の推測に頼らず、対象画面の目的、状態、次の操作を判断できる。
+    automation: "no"
+    related_requirements: []
+  - id: QV-017
+    characteristic: Reliability
+    subcharacteristic: Faultlessness
+    web_viewpoint: 代表的な利用期間と業務シナリオで異常終了、誤結果、予期しない状態遷移が発生しないことを確認する。
+    verification_method: "結合テスト"
+    applicable_condition: 通常利用中の欠陥のない動作を評価する場合に適用する。
+    pass_criteria: 合意されたシナリオの実行で、仕様にない障害や結果不整合が発生しない。
+    automation: partial
+    related_requirements: []
+  - id: QV-018
+    characteristic: Reliability
+    subcharacteristic: Availability
+    web_viewpoint: 稼働監視または定期要求でサービス利用可能時間を観測し、計画停止を区別して目標と比較する。
+    verification_method: "性能テスト"
+    applicable_condition: 稼働率目標と測定期間が承認済み仕様で定義されている場合に適用する。
+    pass_criteria: 定義済み測定期間の可用性が、承認された目標値を満たす。
+    automation: partial
+    related_requirements: []
+  - id: QV-019
+    characteristic: Reliability
+    subcharacteristic: Fault tolerance
+    web_viewpoint: 依存サービスやネットワークの障害を注入し、障害の影響範囲と継続可能な機能を確認する。
+    verification_method: "結合テスト"
+    applicable_condition: 外部依存や部分障害が発生し得る場合に適用する。
+    pass_criteria: 定義した障害下で、障害許容仕様を満たし、影響範囲が許容限度を超えない。
+    automation: partial
+    related_requirements: []
+  - id: QV-020
+    characteristic: Reliability
+    subcharacteristic: Recoverability
+    web_viewpoint: 障害からの復旧操作を実施し、データ整合性、サービス再開、復旧時間を確認する。
+    verification_method: "結合テスト"
+    applicable_condition: 障害後のサービスまたはデータの復旧が求められる場合に適用する。
+    pass_criteria: 定義済みの復旧手順と目標時間を満たし、許容されるデータ損失の範囲内で復旧する。
+    automation: partial
+    related_requirements: []
+  - id: QV-021
+    characteristic: Security
+    subcharacteristic: Confidentiality
+    web_viewpoint: 権限のない利用者や通信経路から機密データを取得できないことを、画面、API、保存領域で確認する。
+    verification_method: "APIテスト"
+    applicable_condition: 認証・認可または機密データの保存・転送を伴う場合に適用する。
+    pass_criteria: 権限のない主体に対象データが開示されず、承認済みの保護要件が満たされる。
+    automation: partial
+    related_requirements: []
+  - id: QV-022
+    characteristic: Security
+    subcharacteristic: Integrity
+    web_viewpoint: 不正な変更や競合更新を試行し、データが完全かつ承認された操作だけで変更されることを確認する。
+    verification_method: "APIテスト"
+    applicable_condition: データの作成・更新・転送で完全性を保つ必要がある場合に適用する。
+    pass_criteria: 不正または不整合な変更が拒否され、正当な更新結果が承認済み規則に一致する。
+    automation: "yes"
+    related_requirements: []
+  - id: QV-023
+    characteristic: Security
+    subcharacteristic: Non-repudiation
+    web_viewpoint: 重要な操作について、実行主体と操作内容を後から検証できる記録や証跡が残ることを確認する。
+    verification_method: "結合テスト"
+    applicable_condition: 操作主体が後から操作を否認できない証跡が必要な場合に適用する。
+    pass_criteria: 定義された重要操作について、完全性を保った検証可能な証跡が取得できる。
+    automation: partial
+    related_requirements: []
+  - id: QV-024
+    characteristic: Security
+    subcharacteristic: Accountability
+    web_viewpoint: 監査対象操作が利用者またはプロセスに対応付けられ、監査記録から操作履歴を追跡できることを確認する。
+    verification_method: "結合テスト"
+    applicable_condition: 利用者やプロセスの操作を追跡・監査する必要がある場合に適用する。
+    pass_criteria: 監査対象操作に主体と必要な操作情報が記録され、承認済み保持・アクセス規則に従う。
+    automation: partial
+    related_requirements: []
+  - id: QV-025
+    characteristic: Security
+    subcharacteristic: Authenticity
+    web_viewpoint: 利用者、サービス、データ送信元の識別情報が偽装されないことを認証および通信経路で確認する。
+    verification_method: "APIテスト"
+    applicable_condition: 利用者または連携先の識別・認証を行う場合に適用する。
+    pass_criteria: 識別情報が承認済みの認証方式で検証され、未認証または偽装された主体が拒否される。
+    automation: "yes"
+    related_requirements: []
+  - id: QV-026
+    characteristic: Security
+    subcharacteristic: Resistance
+    web_viewpoint: 脅威分析で対象とした攻撃入力やアクセス試行に対し、攻撃耐性と防御動作を確認する。
+    verification_method: "レビュー"
+    applicable_condition: 対象脅威と必要な攻撃耐性が定義されている場合に適用する。
+    pass_criteria: 対象脅威に対する承認済みセキュリティ対策が実装・検証され、未対処の重大リスクが残らない。
+    automation: partial
+    related_requirements: []
+  - id: QV-027
+    characteristic: Maintainability
+    subcharacteristic: Modularity
+    web_viewpoint: 機能変更時の依存範囲を確認し、コンポーネント間の境界と変更影響が適切に分離されていることをレビューする。
+    verification_method: "レビュー"
+    applicable_condition: 複数コンポーネントからなる構成を保守・変更する場合に適用する。
+    pass_criteria: 定義された責務境界が維持され、局所的な変更が無関係なコンポーネントへ不必要に波及しない。
+    automation: partial
+    related_requirements: []
+  - id: QV-028
+    characteristic: Maintainability
+    subcharacteristic: Reusability
+    web_viewpoint: 共通機能や部品を複数の適用箇所で再利用でき、特定用途への不要な結合がないことを確認する。
+    verification_method: "レビュー"
+    applicable_condition: 共通機能を複数の画面、サービス、または環境で利用する場合に適用する。
+    pass_criteria: 再利用対象が定義された利用箇所で一貫して利用でき、重複実装や不必要な依存がない。
+    automation: partial
+    related_requirements: []
+  - id: QV-029
+    characteristic: Maintainability
+    subcharacteristic: Analysability
+    web_viewpoint: ログ、エラー情報、仕様書、トレーサビリティから障害や変更影響の原因を追跡できることを確認する。
+    verification_method: "レビュー"
+    applicable_condition: 保守担当者が実装、文書、運用記録から問題や影響を分析する場合に適用する。
+    pass_criteria: 対象の変更・障害について、関連要件、仕様、実装、テスト、証跡を追跡して原因と影響範囲を説明できる。
+    automation: partial
+    related_requirements: []
+  - id: QV-030
+    characteristic: Maintainability
+    subcharacteristic: Modifiability
+    web_viewpoint: 要件変更に伴う実装変更が、変更範囲を限定して既存の振る舞いを不用意に損なわず適用できることを確認する。
+    verification_method: "レビュー"
+    applicable_condition: ソフトウェアまたは関連成果物の変更容易性を評価する場合に適用する。
+    pass_criteria: 対象変更を承認済み範囲で実施でき、関連する回帰テストが通過する。
+    automation: partial
+    related_requirements: []
+  - id: QV-031
+    characteristic: Maintainability
+    subcharacteristic: Testability
+    web_viewpoint: テストから観測可能な結果が得られ、検証手順と必要な環境を再現可能であることを確認する。
+    verification_method: "静的解析"
+    applicable_condition: 対象機能または成果物を再現可能に検証する場合に適用する。
+    pass_criteria: 定義済みテストを指定環境で実行でき、結果・失敗原因・証跡を識別できる。
+    automation: "yes"
+    related_requirements: []
+  - id: QV-032
+    characteristic: Flexibility
+    subcharacteristic: Adaptability
+    web_viewpoint: 対象とするブラウザ、OS、実行環境、設定の違いに適応して必要な機能が動作することを確認する。
+    verification_method: "E2E"
+    applicable_condition: 複数の実行環境または構成での動作が求められる場合に適用する。
+    pass_criteria: 承認済みの対象環境すべてで、指定された機能と制約を満たす。
+    automation: partial
+    related_requirements: []
+  - id: QV-033
+    characteristic: Flexibility
+    subcharacteristic: Scalability
+    web_viewpoint: 利用者数、データ量、処理要求を増やした際に、容量と性能を拡張して目標を維持できることを確認する。
+    verification_method: "性能テスト"
+    applicable_condition: 負荷増加に伴う容量拡張と性能目標が定義されている場合に適用する。
+    pass_criteria: 承認済みの拡張規模と負荷で、性能・容量目標を満たす。
+    automation: "yes"
+    related_requirements: []
+  - id: QV-034
+    characteristic: Flexibility
+    subcharacteristic: Installability
+    web_viewpoint: 対象環境への導入、更新、設定、および必要に応じたアンインストールを再現可能な手順で確認する。
+    verification_method: "結合テスト"
+    applicable_condition: ソフトウェアを新規導入・更新・構成する場合に適用する。
+    pass_criteria: 対象環境で承認済み手順に従って導入・更新でき、失敗時の状態が手順で扱える。
+    automation: partial
+    related_requirements: []
+  - id: QV-035
+    characteristic: Flexibility
+    subcharacteristic: Replaceability
+    web_viewpoint: 依存コンポーネントやサービスの置換時に、契約適合性と移行後の既存機能を確認する。
+    verification_method: "結合テスト"
+    applicable_condition: 既存コンポーネントまたはサービスの置換が必要な場合に適用する。
+    pass_criteria: 置換後の構成が合意済みインターフェースを満たし、影響対象の既存機能が仕様どおり動作する。
+    automation: partial
+    related_requirements: []
+  - id: QV-036
+    characteristic: Safety
+    subcharacteristic: Operational constraint
+    web_viewpoint: 安全な運用に必要な権限、制限、状態遷移が操作画面と API で強制されることを確認する。
+    verification_method: "APIテスト"
+    applicable_condition: 安全な運用のために実行者や操作範囲を制限する必要がある場合に適用する。
+    pass_criteria: 承認済み運用制約が適用され、制約を満たさない操作が拒否または安全に制限される。
+    automation: "yes"
+    related_requirements: []
+  - id: QV-037
+    characteristic: Safety
+    subcharacteristic: Risk identification
+    web_viewpoint: 誤操作、異常入力、依存障害が危険な状態につながる経路を分析し、識別されたリスクをテストする。
+    verification_method: "レビュー"
+    applicable_condition: ソフトウェアの利用により人、資産、環境への危害が想定される場合に適用する。
+    pass_criteria: 対象となる危険とリスク低減策が記録され、受容できない未対処リスクが残らない。
+    automation: partial
+    related_requirements: []
+  - id: QV-038
+    characteristic: Safety
+    subcharacteristic: Fail safe
+    web_viewpoint: 障害や不正状態を発生させ、安全上重要な機能が安全な状態へ移行または維持されることを確認する。
+    verification_method: "結合テスト"
+    applicable_condition: 故障時に安全状態への移行または維持が必要な場合に適用する。
+    pass_criteria: 定義した故障条件で、システムが承認済みの安全状態となり危険な動作を継続しない。
+    automation: partial
+    related_requirements: []
+  - id: QV-039
+    characteristic: Safety
+    subcharacteristic: Hazard warning
+    web_viewpoint: 危険につながり得る状態や操作の前後で、利用者が判断・回避できる警告が適時に提示されることを確認する。
+    verification_method: "E2E"
+    applicable_condition: 利用者への危険状態の通知や回避案内が必要な場合に適用する。
+    pass_criteria: 定義された危険条件で警告が正しい対象者に明瞭かつ適時に提示される。
+    automation: partial
+    related_requirements: []
+  - id: QV-040
+    characteristic: Safety
+    subcharacteristic: Safe integration
+    web_viewpoint: 外部サービスや他システムとの連携が危険な状態を伝播させず、安全制約を保つことを確認する。
+    verification_method: "結合テスト"
+    applicable_condition: 外部システムとの連携が安全性に影響し得る場合に適用する。
+    pass_criteria: 連携時も承認済み安全制約が維持され、危険な入力・応答・障害が安全に処理される。
+    automation: partial
+    related_requirements: []

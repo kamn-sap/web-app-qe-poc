@@ -1,0 +1,19 @@
+name: Docs check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  markdown-links:
+    name: Markdown links
+    runs-on: ubuntu-latest
+    steps:
+      - name: リポジトリを取得
+        uses: actions/checkout@v4
+      - name: Markdown のリンクを検査
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --offline --no-progress '**/*.md'
