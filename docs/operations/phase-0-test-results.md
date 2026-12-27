@@ -2,17 +2,18 @@
 
 - 実行結果ID: `TR-001`
 - 実行日: 2026-12-27
-- 変更依頼 / PR: Phase 0 残作業 / PR 作成前
+- 変更依頼 / PR: Phase 0 残作業 / [#1](https://github.com/kamn-sap/web-app-qe-poc/pull/1)
 - 環境・バージョン: Linux、Python 3.14.4、PyYAML 6.0.3
-- コミット: `faa8d5e`
+- 静的検査コミット: `faa8d5e`
+- GitHub Actions 検証コミット: `f66dab9`
 
 | テストID (`TC-*`) | 状態 | 実結果 | 証跡 |
 | --- | --- | --- | --- |
 | `TC-001` | pass | AGENTS と6つの docs README の存在を確認し、既存 Skill 本文が `origin/main` 版を保持していることを確認した。変更差分も目視し、依頼外の既存ファイル変更がないことを確認した。 | 下記静的検査、`git diff --check` |
 | `TC-002` | pass | YAML を解析し、9特性の内訳、40件の連番ID、必須キー、許可値、空の要件配列、観点記述を確認した。 | 下記静的検査 |
 | `TC-003` | pass | 6つの Skill すべてで既存本文の保持と必須4セクションを確認した。 | 下記静的検査 |
-| `TC-004` | pass | workflow YAML の PR トリガー、OSS チェッカー、Markdown 対象、外部リンクも対象になる設定を確認した。GitHub Actions 上での実実行は未確認。 | 下記静的検査 |
-| `TC-005` | pass | 簡易検査で27 Markdown ファイル中の相対リンク先が存在することを確認した。アンカーと外部 URL の到達性は対象外。 | 下記静的検査 |
+| `TC-004` | pass | workflow YAML の PR トリガー、OSS チェッカー、Markdown 対象、外部リンクも対象になる設定を確認し、PR の GitHub Actions で実行成功した。 | [Docs check run 52046268873](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52046268873) |
+| `TC-005` | pass | 簡易検査で27 Markdown ファイル中の相対リンク先が存在することを確認し、PR 上の lychee 検査も成功した。 | 下記静的検査、[Docs check run 52046268873](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52046268873) |
 
 ## 検査
 
@@ -20,6 +21,7 @@
 | --- | --- | --- | --- |
 | 下記の Python 静的検査（標準入力スクリプト） | 0 | pass | `PASS: required files, QV 9/40 and field constraints, 6 skills preserved + sections, workflow YAML, 27 Markdown files local links` |
 | `git diff --check` | 0 | pass | 空白エラーなし |
+| PR workflow `Docs check` / `Markdown links` | 0 | pass | [GitHub Actions run 52046268873](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52046268873)、対象コミット `f66dab9` |
 
 ## 再現コマンド
 
@@ -71,5 +73,5 @@ git diff --check
 ## 失敗・逸脱・未検証事項
 
 - 失敗: なし。
-- GitHub Actions の実ランナーによる lychee 実行と外部 URL 到達性: PR 作成前のため未実行。PR の CI で確認する。
-- 簡易ローカルリンク検査は相対パスの存在のみを確認し、Markdown アンカーと外部 URL の実到達性を検証しない。
+- 簡易ローカルリンク検査は相対パスの存在のみを確認する。Markdown 全体のリンクと外部 URL は PR の lychee 実行で確認済み。
+- アプリケーションテストはアプリ挙動を変更しないため未実施。
