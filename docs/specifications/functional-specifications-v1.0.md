@@ -1,7 +1,7 @@
 # 機能仕様書 v1.0
 
 - Version: 1.0
-- Revision: CR-002
+- Revision: CR-003
 - Status: Draft（人間レビュー・承認前。FUNC-009/010 実連携は [TR-003](../operations/aws-emulator-f009-f010-test-results.md) で検証済み）
 - 関連要件: [REQ-001〜REQ-010](../requirements/requirements-v1.0.md)
 - API: [OpenAPI 1.1.0（v1.0 baseline revision）](../architecture/api-specification-v1.0.yaml)
@@ -9,6 +9,7 @@
 - AWS 連携: [AWS 連携仕様 v1.0](../architecture/aws-integration-v1.0.md)
 - テスト設計: [TD-002](../test-design/v1.0-test-design.md)、[TD-003](../test-design/aws-emulator-f009-f010-test-design.md)、[TD-005](../test-design/cr-001-test-design.md)
 - CR-002 分析・テスト設計: [CR-002](../requirements/change-analysis-cr-002.md)、[TD-006](../test-design/cr-002-test-design.md)
+- CR-003 分析・テスト設計: [CR-003](../requirements/change-analysis-cr-003.md)、[TD-007](../test-design/cr-003-test-design.md)
 
 ## 改訂履歴
 
@@ -16,6 +17,7 @@
 | --- | --- | --- |
 | CR-001 | 2026-12-28 | `FUNC-011` タスク優先度、単一フィルター、既存データ互換を追加。 |
 | CR-002 | 2026-12-28 | `FUNC-009` 新規添付を最大5 MiB・指定4 Content-Type に制限。 |
+| CR-003 | 2026-12-29 | `FUNC-010` にSQS再試行・DLQ・eventId冪等性と状態遷移を追加。 |
 
 ## 機能一覧
 
@@ -40,7 +42,7 @@
 - タイトルは1〜120文字、説明は省略可能で最大2,000文字。文字数は Unicode コードポイント数で判定する。
 - JSON API のエラーは成功形に偽装せず、HTTP ステータスと機械可読コードを返す。DynamoDB/S3 の未設定・障害は `503` とする。タスク登録はタスク保存とイベント送信を別々に示し、イベント送信に失敗しても保存済みタスクは `201` と `eventStatus=failed` で明示する。
 - 未認証は `401`、所有権のない/存在しない ID は `404`、入力エラーは `400`。競合など追加ケースは API 定義の範囲で返す。
-- タスク作成時の AWS イベント成功・失敗時の原子性、再試行・重複排除の保証は未決定事項であり、[AWS 連携仕様](../architecture/aws-integration-v1.0.md)に従う。
+- タスク作成時の task 保存と SQS enqueue の原子性、送信受理後に応答が失われた場合の回復保証は未決定事項であり、[AWS 連携仕様](../architecture/aws-integration-v1.0.md)に従う。Worker 処理中の retry / DLQ / `eventId` 冪等性は `FUNC-010` に従う。
 
 ## 機能仕様
 
@@ -75,7 +77,7 @@
 
 - 関連要件: `REQ-002`、`REQ-004`、`REQ-006`、`REQ-010`。品質観点: `QV-002`、`QV-008`、`QV-022`。
 - 事前条件: 認証済み、入力が検証済み。
-- 正常系: `POST /api/tasks` はタスクを所有者に結び付けて保存し、作成イベントを SQS 互換キューへ送る。priority 省略時は `medium` を保存する。イベント処理状態は `pending` から始まり、ワーカー処理後 `processed` となる。
+- 正常系: `POST /api/tasks` はタスクを所有者に結び付けて保存し、一意な `eventId` を含む作成イベントを SQS 互換キューへ送る。priority 省略時は `medium` を保存する。イベント処理状態は `pending` から始まり、ワーカー処理後 `processed` となる。
 - 異常系: 入力エラーは `400`。イベント送信が失敗した場合はタスクを保存した上で `eventStatus=failed` を明示し、失敗をログに記録する。タスク保存または状態更新自体が失敗した場合は依存サービスエラーを返す。送信結果が不確定な場合の重複・部分成功保証は未確定である。
 - 受入条件: 保存されたタスクの所有者が認証主体であり、イベント状態を取得できる。
 
@@ -135,9 +137,28 @@
 
 ### FUNC-010 — F010 非同期イベント
 
-- 関連要件: `REQ-006`。品質観点: `QV-008`、`QV-017`、`QV-019`、`QV-022`、`QV-031`。
-- 正常系: タスク作成イベントを SQS 互換キューへ送信する。ワーカーはメッセージを受け取り、対象タスクの処理状態を `processed` にしてメッセージを削除する。`GET /api/tasks/{taskId}/events` で状態を参照する。
-- 異常系: SQS 未構成/不通時は成功扱いしない。処理失敗時の再試行、DLQ、重複排除、メッセージ保持期間は未決定。
-- 実装・検証: AWS Emulator の SQS queue `task-created-events` を使用する。実際の送信・worker 処理・`processed` 状態と、Emulator 停止時の保存済み task / `failed` 状態を bounded polling と smoke で検証した（`TD-003` / `TR-003`）。
-- 未決定: SQS の再試行、DLQ、重複排除、メッセージ保持期間、および受理後応答喪失時の保証。
-- 受入条件: 正常なイベントの処理済み状態が API から確認でき、AWS 障害が成功レスポンスに偽装されない。
+- 関連要件: `REQ-006`、環境初期化は `REQ-007`。品質観点: `QV-008`、`QV-017`、`QV-019`、`QV-020`、`QV-022`、`QV-029`、`QV-031`。
+- 正常系: タスク作成時に一意な `eventId`、`taskId`、`ownerId` を含むイベントを `task-created-events` へ送信する。ワーカーは成功時に task item の `processedEventIds` へ `eventId` を条件付きで一度だけ追加し、`eventStatus=processed` を記録してメッセージを削除する。`GET /api/tasks/{taskId}/events` で状態を参照する。
+- 再試行: SQS queue の `VisibilityTimeout` は10秒、`maxReceiveCount=3`（初回配信を含む）。1回目または2回目の処理失敗時は `eventStatus=retrying` を記録し、メッセージを削除しない。可視性 timeout 後に SQS が再配信する。段階的 backoff は行わない。
+- DLQ: 3回目の処理失敗時は `eventStatus=dlq` を記録して処理失敗を返し、メッセージを削除しない。SQS redrive policy が `task-created-events-dlq` へ移動し、DLQ の保持期間は14日（1209600秒）。DLQ consumer、手動 replay API は本変更の対象外。
+- 冪等性: message body の `eventId` をキーとする。DynamoDB 条件付き更新で `processedEventIds` に未登録の場合だけ成功状態・IDを記録する。同じ `eventId` が再配信された場合、再度状態を変更せずメッセージを削除する。冪等性状態は task item に保存し、別テーブルを作成しない。
+- 状態遷移:
+
+  ```mermaid
+  stateDiagram-v2
+    [*] --> pending: task保存・enqueue成功
+    pending --> processed: 初回成功
+    pending --> retrying: 1回目失敗
+    retrying --> processed: retry中に成功（2・3回目）
+    retrying --> retrying: 2回目失敗
+    retrying --> dlq: 3回目失敗・redrive待ち
+    pending --> failed: enqueue失敗
+    processed --> processed: 重複eventIdを無変更でack
+    dlq --> dlq: terminal
+    failed --> failed: enqueue失敗はworker再試行対象外
+  ```
+
+- 異常系: enqueue 自体が失敗した場合、タスク保存は維持して API `201` を返し、`eventStatus=failed` とする（既存契約）。`failed` は queue への enqueue 失敗専用で、worker 処理失敗には使用しない。状態 API はこの値で enqueue 失敗を通知する。
+- 残存リスク: 3回目に `eventStatus=dlq` の DynamoDB 更新が失敗しても SQS は message を redrive できるため、DLQ 内 message と API 上の `retrying` が不一致になり得る。補正 consumer は本変更では追加しない。送信受理後に応答が失われたケース、task 削除後のイベント回復、DLQ replay は未決定/対象外。
+- 実装・検証: AWS Emulator の SQS main queue / DLQ を `aws-emulator-init` が作成する。実連携・retry status・DLQ redrive は `TD-007` / `TR-007` で検証し、E2E は通常の実キュー処理と status 表示を確認する。
+- 受入条件: 正常処理は `processed`、処理失敗1・2回目は `retrying`、3回目失敗は `dlq` として API から確認できる。enqueue 失敗は `failed` のままとし、重複 `eventId` で状態を後退・二重記録しない。

@@ -56,7 +56,7 @@ function App() {
     return result.items;
   }, []);
   const pendingTaskIds = tasks
-    .filter((task) => task.eventStatus === "pending")
+    .filter((task) => task.eventStatus === "pending" || task.eventStatus === "retrying")
     .map((task) => task.taskId)
     .join(",");
 
@@ -84,7 +84,10 @@ function App() {
       attempts += 1;
       try {
         const latest = await loadTasks(activeSearch, activePriority);
-        if (active && latest.some((task) => task.eventStatus === "pending")) {
+        if (
+          active &&
+          latest.some((task) => task.eventStatus === "pending" || task.eventStatus === "retrying")
+        ) {
           timeout = window.setTimeout(poll, 500);
         }
       } catch (pollError) {

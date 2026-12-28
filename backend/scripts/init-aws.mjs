@@ -1,7 +1,11 @@
 import { writeFile } from "node:fs/promises";
 import { Agent } from "node:https";
 import { CreateBucketCommand, HeadBucketCommand, S3Client } from "@aws-sdk/client-s3";
-import { CreateQueueCommand, SQSClient } from "@aws-sdk/client-sqs";
+import {
+  CreateQueueCommand,
+  GetQueueAttributesCommand,
+  SQSClient,
+} from "@aws-sdk/client-sqs";
 import { NodeHttpHandler } from "@smithy/node-http-handler";
 
 const region = process.env.AWS_REGION ?? "us-east-1";
@@ -18,6 +22,7 @@ const s3Endpoint = process.env.S3_ENDPOINT;
 const sqsEndpoint = process.env.SQS_ENDPOINT;
 const bucketName = process.env.S3_BUCKET ?? "task-attachments";
 const queueName = process.env.SQS_QUEUE_NAME ?? "task-created-events";
+const deadLetterQueueName = `${queueName}-dlq`;
 const queueUrlFile = process.env.AWS_EMULATOR_STATE_FILE ?? "/aws-emulator-state/sqs-queue-url";
 
 if (!s3Endpoint || !sqsEndpoint) {
@@ -49,12 +54,45 @@ try {
     await s3.send(new CreateBucketCommand({ Bucket: bucketName }));
   }
 
-  const queue = await sqs.send(new CreateQueueCommand({ QueueName: queueName }));
+  const deadLetterQueue = await sqs.send(
+    new CreateQueueCommand({
+      QueueName: deadLetterQueueName,
+      Attributes: { MessageRetentionPeriod: "1209600" },
+    }),
+  );
+  if (!deadLetterQueue.QueueUrl) {
+    throw new Error(`AWS Emulator did not return a URL for queue ${deadLetterQueueName}`);
+  }
+  const deadLetterQueueAttributes = await sqs.send(
+    new GetQueueAttributesCommand({
+      QueueUrl: deadLetterQueue.QueueUrl,
+      AttributeNames: ["QueueArn"],
+    }),
+  );
+  const deadLetterQueueArn = deadLetterQueueAttributes.Attributes?.QueueArn;
+  if (!deadLetterQueueArn) {
+    throw new Error(`AWS Emulator did not return an ARN for queue ${deadLetterQueueName}`);
+  }
+
+  const queue = await sqs.send(
+    new CreateQueueCommand({
+      QueueName: queueName,
+      Attributes: {
+        VisibilityTimeout: "10",
+        RedrivePolicy: JSON.stringify({
+          deadLetterTargetArn: deadLetterQueueArn,
+          maxReceiveCount: "3",
+        }),
+      },
+    }),
+  );
   if (!queue.QueueUrl) {
     throw new Error(`AWS Emulator did not return a URL for queue ${queueName}`);
   }
   await writeFile(queueUrlFile, `${queue.QueueUrl}\n`, { encoding: "utf8", mode: 0o600 });
-  console.info(`Initialized AWS Emulator bucket ${bucketName} and queue ${queueName}`);
+  console.info(
+    `Initialized AWS Emulator bucket ${bucketName}, queue ${queueName}, and DLQ ${deadLetterQueueName}`,
+  );
 } finally {
   s3.destroy();
   sqs.destroy();

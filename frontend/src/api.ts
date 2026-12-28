@@ -19,7 +19,7 @@ export interface Task {
   priority: TaskPriority;
   createdAt: string;
   updatedAt: string;
-  eventStatus: "pending" | "processed" | "failed";
+  eventStatus: "pending" | "retrying" | "processed" | "dlq" | "failed";
   attachments: Attachment[];
 }
 

@@ -203,6 +203,12 @@ textarea {
   background: #e8f5ec;
 }
 
+.status-retrying {
+  color: #805b00;
+  background: #fff4d6;
+}
+
+.status-dlq,
 .status-failed {
   color: #a12118;
   background: #fcebe9;

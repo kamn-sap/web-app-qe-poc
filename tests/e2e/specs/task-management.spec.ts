@@ -272,6 +272,35 @@ test.describe("task workflows", () => {
     await expect(status).toContainText("processed", { timeout: 30_000 });
   });
 
+  test("TC-044 CR-003 REQ-006 FUNC-010 QV-017 QV-029 displays the real-queue event status", async ({
+    page,
+    taskListPage,
+    runMarker,
+  }) => {
+    const title = `${runMarker}-cr003-event`;
+    await taskListPage.createTask(title, `${runMarker} event status fixture`);
+    const card = taskListPage.taskCard(title);
+    await expect(card.locator(".status")).toContainText("processed", { timeout: 30_000 });
+
+    const apiStatus = await page.evaluate(async (marker) => {
+      const tasksResponse = await fetch(`/api/tasks?search=${encodeURIComponent(marker)}`);
+      if (!tasksResponse.ok) {
+        throw new Error(`CR-003 task lookup failed with HTTP ${tasksResponse.status}`);
+      }
+      const tasks = (await tasksResponse.json()) as {
+        items: Array<{ taskId: string; title: string }>;
+      };
+      const task = tasks.items.find((item) => item.title === `${marker}-cr003-event`);
+      if (!task) throw new Error("CR-003 task was not returned by the API");
+      const statusResponse = await fetch(`/api/tasks/${task.taskId}/events`);
+      if (!statusResponse.ok) {
+        throw new Error(`CR-003 event status lookup failed with HTTP ${statusResponse.status}`);
+      }
+      return (await statusResponse.json()) as { status: string };
+    }, runMarker);
+    expect(apiStatus.status).toBe("processed");
+  });
+
   test("TC-032 REQ-010 FUNC-011 QV-001 QV-002 QV-012 creates edits displays and filters priorities", async ({
     page,
     taskListPage,

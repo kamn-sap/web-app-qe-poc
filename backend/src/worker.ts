@@ -1,7 +1,13 @@
 import { DeleteMessageCommand, ReceiveMessageCommand } from "@aws-sdk/client-sqs";
 import { config } from "./config.js";
 import { sqsClient } from "./aws.js";
-import { ensureTable, markEventProcessed } from "./store.js";
+import {
+  ensureTable,
+  markEventDlq,
+  markEventProcessed,
+  markEventRetrying,
+} from "./store.js";
+import { processWorkerMessage } from "./worker-message.js";
 
 const run = async () => {
   await ensureTable();
@@ -12,36 +18,47 @@ const run = async () => {
   }
 
   while (true) {
-    if (!sqsClient || !config.sqsQueueUrl) {
+    const client = sqsClient;
+    const queueUrl = config.sqsQueueUrl;
+    if (!client || !queueUrl) {
       await new Promise((resolve) => setTimeout(resolve, 5000));
       continue;
     }
     try {
-      const result = await sqsClient.send(
+      const result = await client.send(
         new ReceiveMessageCommand({
-          QueueUrl: config.sqsQueueUrl,
+          QueueUrl: queueUrl,
           MaxNumberOfMessages: 5,
           WaitTimeSeconds: 10,
+          MessageSystemAttributeNames: ["ApproximateReceiveCount"],
         }),
       );
       for (const message of result.Messages ?? []) {
-        if (!message.Body || !message.ReceiptHandle) {
-          throw new Error("Received malformed SQS message");
+        try {
+          await processWorkerMessage(message, {
+            markProcessed: ({ ownerId, taskId, eventId }) =>
+              markEventProcessed(ownerId, taskId, eventId),
+            markRetrying: ({ ownerId, taskId, eventId }) =>
+              markEventRetrying(ownerId, taskId, eventId),
+            markDlq: ({ ownerId, taskId, eventId }) =>
+              markEventDlq(ownerId, taskId, eventId),
+            acknowledge: (receiptHandle) =>
+              client.send(
+                new DeleteMessageCommand({
+                  QueueUrl: queueUrl,
+                  ReceiptHandle: receiptHandle,
+                }),
+              ).then(() => undefined),
+          });
+        } catch (error) {
+          console.error("SQS worker message failed; message was not acknowledged", {
+            messageId: message.MessageId,
+            error,
+          });
         }
-        const event = JSON.parse(message.Body) as { taskId?: unknown; ownerId?: unknown };
-        if (typeof event.taskId !== "string" || typeof event.ownerId !== "string") {
-          throw new Error("Received task event without taskId and ownerId");
-        }
-        await markEventProcessed(event.ownerId, event.taskId);
-        await sqsClient.send(
-          new DeleteMessageCommand({
-            QueueUrl: config.sqsQueueUrl,
-            ReceiptHandle: message.ReceiptHandle,
-          }),
-        );
       }
     } catch (error) {
-      console.error("SQS worker processing failed; message was not acknowledged", error);
+      console.error("SQS worker receive failed", error);
       await new Promise((resolve) => setTimeout(resolve, 2000));
     }
   }

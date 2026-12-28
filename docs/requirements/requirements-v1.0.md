@@ -1,14 +1,16 @@
 # タスク管理 Web アプリ 要件定義書
 
 - Version: 1.0
-- Revision: CR-002
+- Revision: CR-003
 - Status: Draft（人間レビュー・承認前）
-- Review date: 2026-12-28
+- Review date: 2026-12-29
 - Change analysis: [Phase 1 変更分析](./change-analysis-phase1-v1.0.md)
 - CR-001 change analysis: [タスク優先度](./change-analysis-cr-001.md)
 - CR-002 change analysis: [添付ファイル制限](./change-analysis-cr-002.md)
+- CR-003 change analysis: [SQS イベント処理の信頼性改善](./change-analysis-cr-003.md)
 - Functional specifications: [機能仕様書 v1.0](../specifications/functional-specifications-v1.0.md)
 - Test design: [TD-002](../test-design/v1.0-test-design.md)、[TD-003](../test-design/aws-emulator-f009-f010-test-design.md)、[TD-006](../test-design/cr-002-test-design.md)
+- CR-003 test design: [TD-007](../test-design/cr-003-test-design.md)
 - F009/F010 execution: [TR-003](../operations/aws-emulator-f009-f010-test-results.md)
 - Architecture: [アーキテクチャ v1.0](../architecture/architecture-v1.0.md)
 
@@ -18,6 +20,7 @@
 | --- | --- | --- |
 | CR-001 | 2026-12-28 | `REQ-010` タスク優先度を追加。 |
 | CR-002 | 2026-12-28 | `REQ-005` の新規添付サイズ上限と許可 Content-Type を変更。 |
+| CR-003 | 2026-12-29 | `REQ-006` にSQS再試行、DLQ、eventIdによる冪等性、イベント状態を追加。 |
 
 ## 要件
 
@@ -28,7 +31,7 @@
 | REQ-003 | 利用者は自分のタスクを一覧表示し、タイトルと説明を部分一致検索し、優先度で単一選択の絞り込みができる。 | タスク発見性。 | 必須 | 一覧・検索・絞り込み結果が認証利用者のタスクに限定される。検索は大文字・小文字を区別しない。検索と優先度は AND で併用できる。 | Phase 1 作業依頼、および CR-001 |
 | REQ-004 | タスクのタイトルは必須で1〜120文字、説明は任意で最大2,000文字とする。入力された優先度は `high` / `medium` / `low` のいずれかとする。 | 入力を検証し、一貫したデータを保持する。 | 必須 | 上限内の値は受理され、空タイトル・上限超過・無効な優先度は拒否される。UI と API の双方で検証する。 | Phase 1 作業依頼、および CR-001 |
 | REQ-005 | 利用者は自分のタスクに複数のファイルを添付し、取得・削除できる。新規添付は各ファイル最大5 MiB、Content-Type は `image/png`、`image/jpeg`、`application/pdf`、`text/plain` に限定する。 | タスク関連資料を保持し、受理するサイズと形式を制限する。 | 必須 | 許可された Content-Type で5 MiB以下の新規添付は受理し、5 MiB超過と非許可 Content-Type は拒否する。添付・取得・削除は所有権で制限し、AWS 障害時は失敗を明示する。 | CR-002 |
-| REQ-006 | タスク登録時にタスク作成イベントを SQS 互換キューへ送り、ワーカーが処理済み状態を記録する。 | 非同期イベント連携を検証する。 | 必須 | 登録イベントをワーカーが処理し、処理済み状態を API で確認できる。AWS 障害を成功として扱わない。 | Phase 1 作業依頼、および承認済み暫定案 |
+| REQ-006 | タスク登録時に一意な `eventId` を含むイベントを SQS 互換キューへ送り、ワーカーが冪等に処理する。処理失敗は最大受信回数3回（初回+再試行2回）まで10秒間隔で再試行し、3回目失敗時はDLQへ移動する。 | 非同期イベント連携を検証し、一時障害・重複配信・継続障害を安全に扱う。 | 必須 | 成功イベントは `processed`、1・2回目の処理失敗は `retrying`、3回目の失敗は `dlq` としてAPIで確認できる。SQS redrive policy が `task-created-events-dlq` を指定し、保持期間は14日。重複 `eventId` は処理済み状態を重ねて追加せず、状態を後退させない。enqueue 自体の失敗は既存互換としてタスク作成 `201` と `eventStatus=failed`。 | Phase 1 作業依頼、および CR-003 |
 | REQ-007 | 全アプリケーションサービスと利用する AWS エミュレーターは Docker Compose で起動でき、Node.js 等のホストインストールを要求しない。 | 再現可能な検証環境を提供する。 | 必須 | Compose で定義されたサービスが起動し、環境と初期化手順が文書化される。 | Phase 1 作業依頼 |
 | REQ-008 | テスト用データを再現可能に初期化できる。 | 手動・自動テストの環境を分離する。 | 必須 | 文書化された seed 手段でテスト利用者とデータを作成でき、資格情報をソースコードやログへ出さない。 | Phase 1 作業依頼、および承認済み暫定案 |
 | REQ-009 | 実装および仕様は React/TypeScript/Vite、Node.js 26/TypeScript、DynamoDB Local を用いる。PostgreSQL と LocalStack は使用しない。 | 作業依頼の技術制約。 | 必須 | 構成・Compose・文書で制約を満たす。 | Phase 1 作業依頼 |
