@@ -54,7 +54,7 @@
 | GitHub Actions `test` run 52364050580 | 0 | 成功 |
 | GitHub Actions `Markdown links` run 52364050353 | 失敗 | [失敗ログ](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52364050353)。lycheeが追加されたartifact直リンク3件を404と判定 |
 | GitHub Actions `Markdown links` run 52364907439 | 0 | [修正後のMarkdown links check](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52364907439) 成功 |
-| GitHub Actions `test` run 52364907668 | 0 | [最新headのtest workflow](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52364907668) 成功 |
+| GitHub Actions `test` run 52364907668 | 0 | [PR #9 test workflow](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52364907668) 成功 |
 | GitHub CLIから `e2e-videos-52363185795-1` をセッション内へダウンロード | 0 | 15 WebMを取得し、`file` で全件WebM形式と確認。artifactは2026-12-31まで保持 |
 | GitHub CLIから `e2e-evidence-52363185795-1` をセッション内へダウンロード | 0 | `api-smoke.log`、`api-performance.log`、JUnit、HTML reportを取得。14日保持 |
 

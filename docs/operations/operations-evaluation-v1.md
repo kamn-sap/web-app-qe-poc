@@ -108,7 +108,7 @@ flowchart LR
 | --- | --- | --- |
 | Docker Compose再現性 | ✅ 良好 | Compose設定、サービス起動、初期化、Backend/Frontend/E2Eの実行が記録済み。E2Eは専用overlayと固定イメージを使用。 |
 | テスト独立性 | ✅ 良好 | ユニークタスクID/marker、テストごとのcleanup、isolated Compose projectを採用。固定seedをE2E本体で使わない運用へ変更。 |
-| CI自動化 | ✅ 修正後CI成功 | 最新headの [`test`](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52364907668) と [`Markdown links`](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52364907439) が成功。認証必須artifact直リンクによる初回Markdown check失敗（run 52364050353）はリンク修正後に解消。 |
+| CI自動化 | ✅ 修正後CI成功 | 文書リンク修正後の [`test`](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52364907668) と [`Markdown links`](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52364907439) が成功。認証必須artifact直リンクによる初回Markdown check失敗（run 52364050353）はリンク修正後に解消。 |
 | 証跡取得 | ✅ CI artifact取得済み | [Actions run](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52363185795)から `e2e-videos-52363185795-1`（15件）と `e2e-evidence-52363185795-1`（APIログ等）をダウンロードし、動画をWebM形式と確認。動画は3日、通常証跡は14日保持。 |
 | DynamoDB権限問題 | ✅ 対応済み | CIでDynamoDB LocalのSQLite書込先所有権がコンテナUIDと不一致となる問題を確認し、ディレクトリ作成・所有者設定を修正。 |
 | Emulator TLS問題 | ✅ 対応済み | 証明書がlocalhost向けでCompose DNS名と一致しない問題を、Trusted CAとSNI設定で扱った。証明書検証は無効化せず停止時/再作成時を検証。 |
