@@ -1,35 +1,35 @@
-# Copilot instructions
+# Copilot 指示
 
-## Purpose and source of truth
+## 目的と正とする文書
 
-- This repository is a quality-engineering PoC. Follow the phases and goals in [`plan.md`](../plan.md).
-- Approved requirements and specifications are the source of truth for application behavior. Do not invent behavior, stack choices, acceptance criteria, or AWS emulator decisions when they are not documented.
-- When requirements are ambiguous, list the open questions and affected decisions in the relevant change analysis or PR. Do not silently resolve them.
+- このリポジトリは品質エンジニアリングの PoC です。[`plan.md`](../plan.md) に記載されたフェーズと目標に従ってください。
+- 承認済みの要件と仕様を、アプリケーションの振る舞いを決める唯一の正とします。文書に記載がない振る舞い、技術スタックの選択、受入基準、AWS エミュレーターに関する判断を作り出してはいけません。
+- 要件が曖昧な場合は、未解決の質問と影響する判断を、該当する変更分析または PR に記録してください。暗黙に解決してはいけません。
 
-## Change workflow
+## 変更作業の流れ
 
-For a change request:
+変更要求に対して、次の手順を実施してください。
 
-1. Identify the affected requirement, function, API, data, and architecture documents; record gaps and assumptions.
-2. Design tests before implementation. Link each test design and test case to requirement IDs and applicable quality-viewpoint IDs.
-3. Implement the smallest change that meets the approved acceptance criteria. Update specifications when behavior changes.
-4. Run the relevant checks and report exact commands and outcomes. Preserve failure output and evidence; do not report unrun checks as passing.
-5. Summarize scope, traceability, risks, test results, and remaining questions in the PR.
+1. 影響を受ける要件、機能、API、データ、アーキテクチャの文書を特定し、欠落や前提を記録します。
+2. 実装前にテストを設計します。各テスト設計とテストケースを、要件 ID および該当する品質観点 ID に関連付けます。
+3. 承認済みの受入基準を満たす最小限の変更を実装します。振る舞いが変わる場合は仕様を更新します。
+4. 関連する検査を実行し、正確なコマンドと結果を報告します。失敗時の出力と証跡を保持し、未実行の検査を成功として報告してはいけません。
+5. PR に対象範囲、トレーサビリティ、リスク、テスト結果、残る質問をまとめます。
 
-Never delete or skip a failing test merely to make a check pass, and never change expected results to match an implementation without an approved specification change. Do not merge changes or bypass human review.
+検査を通すためだけに失敗したテストを削除またはスキップしてはいけません。承認済みの仕様変更なしに、実装に合わせて期待結果を変更してはいけません。変更をマージしたり、人間のレビューを省略したりしてはいけません。
 
-## Quality and traceability
+## 品質とトレーサビリティ
 
-- Use the templates in [`templates/`](../templates/) for project artifacts.
-- Preserve the IDs `REQ-*`, `FUNC-*`, `QV-*`, `TD-*`, `TC-*`, and `TR-*` and link related artifacts.
-- Select the test layer that can verify the claim (unit, integration, API, E2E, or non-functional); do not force every quality concern into E2E.
-- For asynchronous behavior, verify state with bounded polling rather than fixed sleeps.
-- Keep test data and environments isolated. Capture relevant logs and evidence for failures.
-- Report coverage gaps and unverified quality concerns explicitly.
+- プロジェクト成果物には [`templates/`](../templates/) のテンプレートを使用してください。
+- `REQ-*`、`FUNC-*`、`QV-*`、`TD-*`、`TC-*`、`TR-*` の ID を維持し、関連する成果物同士をリンクしてください。
+- 主張を検証できるテスト層（単体、結合、API、E2E、非機能）を選択してください。すべての品質上の懸念を E2E で検証しようとしてはいけません。
+- 非同期の振る舞いは、固定時間の待機ではなく、期限を設けたポーリングで状態を検証してください。
+- テストデータと環境を分離してください。失敗に関係するログと証跡を取得してください。
+- カバレッジの不足と未検証の品質上の懸念を明示してください。
 
-## Implementation discipline
+## 実装時の規律
 
-- Follow existing project conventions and keep changes within the approved request.
-- Do not add dependencies, infrastructure, or technology choices without a documented need.
-- Do not expose credentials or place secrets in source, fixtures, logs, or reports.
-- Update directly related documentation when behavior or workflows change.
+- 既存のプロジェクト規約に従い、変更を承認済みの要求範囲内に留めてください。
+- 文書化された必要性がない限り、依存関係、インフラストラクチャ、技術の選択を追加してはいけません。
+- 認証情報を露出したり、ソースコード、fixture、ログ、レポートに秘密情報を置いたりしてはいけません。
+- 振る舞いや作業手順が変わる場合は、直接関連する文書を更新してください。

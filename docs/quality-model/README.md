@@ -38,10 +38,10 @@
   
 ## 🔗 関連ディレクトリ  
   
-```mermaid  
-flowchart LR  
-    QV["🎯 quality-model<br/>QV-*"] --> TD["🧪 test-design<br/>TD-*"]  
-```  
+```mermaid
+flowchart LR
+    QV["🎯 quality-model<br/>QV-*"] --> TD["🧪 test-design<br/>TD-*"]
+```
   
 | ディレクトリ | 関係 |  
 |---|---|  

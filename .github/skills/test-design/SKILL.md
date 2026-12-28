@@ -3,38 +3,38 @@ name: test-design
 description: Design traceable tests from approved specifications and applicable quality viewpoints before implementation.
 ---
 
-# Test design
+# テスト設計
 
-1. Read the approved change analysis, requirements, specifications, and applicable quality-viewpoint definitions.
-2. Derive test conditions and expected results from those sources, not from the current implementation.
-3. Cover relevant normal, boundary, invalid-input, authorization, failure/recovery, and regression cases. Explain any category that does not apply.
-4. Choose the lowest effective test layer (unit, integration, API, E2E, or non-functional) and identify setup, isolation, cleanup, and evidence.
-5. Record requirement IDs, quality-viewpoint IDs, test-design IDs (`TD-*`), and test-case IDs (`TC-*`) using [`templates/test-design.md`](../../../templates/test-design.md) and [`templates/test-cases.md`](../../../templates/test-cases.md).
+1. 承認済みの変更分析、要件、仕様、該当する品質観点の定義を読みます。
+2. 現在の実装ではなく、これらの文書からテスト条件と期待結果を導きます。
+3. 該当する正常系、境界値、不正入力、認可、失敗・回復、回帰のケースを網羅します。該当しない分類があれば、その理由を説明します。
+4. 有効な最小のテスト層（単体、結合、API、E2E、非機能）を選び、セットアップ、分離、クリーンアップ、証跡を明らかにします。
+5. [`templates/test-design.md`](../../../templates/test-design.md) と [`templates/test-cases.md`](../../../templates/test-cases.md) を使い、要件 ID、品質観点 ID、テスト設計 ID（`TD-*`）、テストケース ID（`TC-*`）を記録します。
 
-Flag gaps or ambiguous expected results rather than guessing. Do not edit expected results to fit an implementation.
+推測するのではなく、欠落や曖昧な期待結果を明示してください。実装に合わせて期待結果を編集してはいけません。
 
-## Input
+## 入力
 
-- Approved change analysis, requirements, and affected v1.0 specifications.
-- Applicable quality viewpoints from `docs/quality-model/quality-viewpoints.yaml`.
-- Test-design and test-case templates in `templates/`.
+- 承認済み変更分析、要件、影響を受ける v1.0 仕様。
+- `docs/quality-model/quality-viewpoints.yaml` の該当する品質観点。
+- `templates/` のテスト設計およびテストケースのテンプレート。
 
-## Output
+## 成果物
 
-- Change-specific test design at `docs/test-design/<change-id>-test-design.md`.
-- Test cases in the design document or at the location agreed by the change analysis, using `TD-*` and `TC-*` identifiers.
+- `docs/test-design/<change-id>-test-design.md` の変更固有テスト設計。
+- 変更分析で合意した場所に、`TD-*` および `TC-*` の識別子を使って記録したテスト設計内または別ファイルのテストケース。
 
-## Completion criteria
+## 完了条件
 
-- [ ] Every test condition traces to an applicable requirement and quality viewpoint, or records why an identifier is unavailable.
-- [ ] Expected results are derived from approved specifications.
-- [ ] Applicable normal, boundary, invalid-input, authorization, failure/recovery, and regression conditions are considered.
-- [ ] Test layer, isolation, cleanup, evidence, coverage gaps, and open questions are documented.
-- [ ] Test design is recorded before implementation begins.
+- [ ] 各テスト条件が該当する要件と品質観点に追跡可能であるか、識別子を付与できない理由が記録されている。
+- [ ] 期待結果が承認済み仕様から導かれている。
+- [ ] 該当する正常系、境界値、不正入力、認可、失敗・回復、回帰の条件を考慮している。
+- [ ] テスト層、分離、クリーンアップ、証跡、カバレッジの不足、未解決の質問が文書化されている。
+- [ ] 実装開始前にテスト設計が記録されている。
 
-## References
+## 参照
 
-- Templates: [`templates/test-design.md`](../../../templates/test-design.md), [`templates/test-cases.md`](../../../templates/test-cases.md)
-- Test design: [`docs/test-design/`](../../../docs/test-design/)
-- Requirements and specifications: [`docs/requirements/`](../../../docs/requirements/), [`docs/specifications/`](../../../docs/specifications/), [`docs/architecture/`](../../../docs/architecture/)
-- Quality viewpoints: [`docs/quality-model/quality-viewpoints.yaml`](../../../docs/quality-model/quality-viewpoints.yaml)
+- テンプレート: [`templates/test-design.md`](../../../templates/test-design.md)、[`templates/test-cases.md`](../../../templates/test-cases.md)
+- テスト設計: [`docs/test-design/`](../../../docs/test-design/)
+- 要件と仕様: [`docs/requirements/`](../../../docs/requirements/)、[`docs/specifications/`](../../../docs/specifications/)、[`docs/architecture/`](../../../docs/architecture/)
+- 品質観点: [`docs/quality-model/quality-viewpoints.yaml`](../../../docs/quality-model/quality-viewpoints.yaml)

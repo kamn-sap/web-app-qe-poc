@@ -11,17 +11,24 @@
 | 👀 レビュアー | PR のテスト結果・証跡を確認するとき |  
 | 📈 評価する人 | 仮運用サイクルの品質・工数を評価するとき |  
   
-## 📄 格納ファイル一覧  
-  
-| ファイル | 対象 | 内容 |  
-|---|---|---|  
-| [phase-0-test-results.md](./phase-0-test-results.md) | Phase 0 | 基盤整備の検証結果 |  
-| [phase1-test-results.md](./phase1-test-results.md) | Phase 1 | v1.0 アプリの検証結果 |  
-| [phase3-e2e-test-results.md](./phase3-e2e-test-results.md) | Phase 3 | E2E テストの実行結果 |  
-| [aws-emulator-f009-f010-test-results.md](./aws-emulator-f009-f010-test-results.md) | F009/F010 | S3/SQS 連携・停止時挙動の検証結果（TR-003） |  
-| [cr-001-test-results.md](./cr-001-test-results.md) | CR-001 | タスク優先度の検証結果（TR-005） |
-| [cr-003-test-results.md](./cr-003-test-results.md) | CR-003 | SQS retry/DLQ/idempotency の検証結果（TR-007） |
-  
+## 📄 成果物一覧表
+
+作成日昇順で掲載しています。作成日は Git 上で各ファイルを最初に追加した日付です。
+
+| ID | タイトル | 関連 CR | 作成日 | ステータス | ファイル |
+|---|---|---|---|---|---|
+| `TR-001` | Phase 0 テスト実行結果 | Phase 0 | 2026-12-27 | 結果記録済み（当時の実行結果） | [phase-0-test-results.md](./phase-0-test-results.md) |
+| `TR-002` | Phase 1 テスト実行結果 | PHASE1-V1.0 | 2026-12-27 | 結果記録済み（当時の実行結果） | [phase1-test-results.md](./phase1-test-results.md) |
+| `TR-003` | AWS Emulator F009/F010 テスト結果 | AWS-EMULATOR-F009-F010 | 2026-12-27 | 結果記録済み（当時の実行結果） | [aws-emulator-f009-f010-test-results.md](./aws-emulator-f009-f010-test-results.md) |
+| `TR-004` | Phase 3 E2E テスト結果 | PHASE3-E2E-CI | 2026-12-27 | 結果記録済み（当時の実行結果） | [phase3-e2e-test-results.md](./phase3-e2e-test-results.md) |
+| `TR-005` | CR-001 テスト実行結果 | CR-001 | 2026-12-28 | 結果記録済み（当時の実行結果） | [cr-001-test-results.md](./cr-001-test-results.md) |
+| `TR-006` | CR-002 テスト実行結果 | CR-002 | 2026-12-28 | 結果記録済み（当時の実行結果） | [cr-002-test-results.md](./cr-002-test-results.md) |
+| `TR-007` | CR-003 テスト実行結果 | CR-003 | 2026-12-29 | 結果記録済み（当時の実行結果） | [cr-003-test-results.md](./cr-003-test-results.md) |
+| — | Phase 5 運用評価 v1.0 | CR-001〜003 | 2026-12-29 | 評価記録済み（人間レビュー前） | [operations-evaluation-v1.md](./operations-evaluation-v1.md) |
+| `TR-008` | CR-004 テスト実行結果 | CR-004 | 2026-12-29 | ローカル/CI実行済み、artifact取得済み（人間レビュー前） | [cr-004-test-results.md](./cr-004-test-results.md) |
+
+新しいテスト結果または運用評価を作成した場合は、この表に ID（運用評価に ID がない場合は `—`）、タイトル、関連 CR、作成日、ステータス、ファイルへの相対リンクを追記し、作成日昇順を保ってください。
+
 ## 🏷️ 格納ルール  
   
 - **変更または評価サイクルごと**に結果と証跡を格納する  
@@ -31,10 +38,10 @@
   
 ## 🔗 関連ディレクトリ  
   
-```mermaid  
-flowchart LR  
-    TD["🧪 test-design<br/>TD-*/TC-*"] --> TR["📊 operations<br/>TR-*"]  
-```  
+```mermaid
+flowchart LR
+    TD["🧪 test-design<br/>TD-*/TC-*"] --> TR["📊 operations<br/>TR-*"]
+```
   
 | ディレクトリ | 関係 |  
 |---|---|  

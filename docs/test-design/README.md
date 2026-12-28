@@ -11,17 +11,23 @@
 | 🧪 テスト設計者 | 変更要求ごとに新しい設計書を作るとき |  
 | 👀 レビュアー | PR でテストの妥当性を確認するとき |  
   
-## 📄 格納ファイル一覧  
-  
-| ファイル | 対象 | 内容 |  
-|---|---|---|  
-| [v1.0-test-design.md](./v1.0-test-design.md) | v1.0 全体 | 基準仕様のテスト設計 |  
-| [phase-0-foundation-test-design.md](./phase-0-foundation-test-design.md) | Phase 0 | 開発基盤のテスト設計 |  
-| [phase3-e2e-test-design.md](./phase3-e2e-test-design.md) | Phase 3 | E2E テスト基盤の設計 |  
-| [aws-emulator-f009-f010-test-design.md](./aws-emulator-f009-f010-test-design.md) | F009/F010 | S3/SQS 連携のテスト設計（TD-003） |  
-| [cr-001-test-design.md](./cr-001-test-design.md) | CR-001 | タスク優先度のテスト設計（TD-005） |
-| [cr-003-test-design.md](./cr-003-test-design.md) | CR-003 | SQS retry/DLQ/idempotency のテスト設計（TD-007） |
-  
+## 📄 成果物一覧表
+
+作成日昇順で掲載しています。作成日は Git 上で各ファイルを最初に追加した日付です。
+
+| ID | タイトル | 関連 CR | 作成日 | ステータス | ファイル |
+|---|---|---|---|---|---|
+| `TD-001` | Phase 0 基盤整備 テスト設計 | Phase 0 | 2026-12-27 | Draft（人間レビュー前） | [phase-0-foundation-test-design.md](./phase-0-foundation-test-design.md) |
+| `TD-002` | タスク管理 Web アプリ v1.0 テスト設計 | PHASE1-V1.0 | 2026-12-27 | Draft（人間レビュー前） | [v1.0-test-design.md](./v1.0-test-design.md) |
+| `TD-003` | AWS Emulator F009/F010 テスト設計 | AWS-EMULATOR-F009-F010 | 2026-12-27 | Draft（人間レビュー前） | [aws-emulator-f009-f010-test-design.md](./aws-emulator-f009-f010-test-design.md) |
+| `TD-004` | Phase 3 E2E テスト設計 | PHASE3-E2E-CI | 2026-12-27 | Draft（人間レビュー前） | [phase3-e2e-test-design.md](./phase3-e2e-test-design.md) |
+| `TD-005` | CR-001 タスク優先度 テスト設計 | CR-001 | 2026-12-28 | Draft（人間レビュー前） | [cr-001-test-design.md](./cr-001-test-design.md) |
+| `TD-006` | CR-002 添付制限 テスト設計 | CR-002 | 2026-12-28 | Draft（人間レビュー前） | [cr-002-test-design.md](./cr-002-test-design.md) |
+| `TD-007` | CR-003 SQS 信頼性 テスト設計 | CR-003 | 2026-12-29 | Draft（人間レビュー前） | [cr-003-test-design.md](./cr-003-test-design.md) |
+| `TD-008` | CR-004 品質証跡改善 テスト設計 | CR-004 | 2026-12-29 | Draft（実装・ローカル実行済み、人間レビュー前） | [cr-004-test-design.md](./cr-004-test-design.md) |
+
+新しいテスト設計を作成した場合は、この表に ID、タイトル、関連 CR、作成日、ステータス、ファイルへの相対リンクを追記し、作成日昇順を保ってください。
+
 ## 🏷️ 格納ルール  
   
 - **変更要求ごと**にテスト設計書を格納する  
@@ -31,12 +37,12 @@
   
 ## 🔗 関連ディレクトリ  
   
-```mermaid  
-flowchart LR  
-    REQ["📋 requirements"] --> TD["🧪 test-design<br/>TD-*/TC-*"]  
-    QV["🎯 quality-model<br/>QV-*"] --> TD  
-    TD --> TR["📊 operations<br/>TR-*"]  
-```  
+```mermaid
+flowchart LR
+    REQ["📋 requirements"] --> TD["🧪 test-design<br/>TD-*/TC-*"]
+    QV["🎯 quality-model<br/>QV-*"] --> TD
+    TD --> TR["📊 operations<br/>TR-*"]
+```
   
 | ディレクトリ | 関係 |  
 |---|---|  
