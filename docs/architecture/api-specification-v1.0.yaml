@@ -8,6 +8,7 @@ info:
     AWS integration specification for remaining partial-failure decisions.
     CR-001 adds task priority; the existing `search` parameter is unchanged.
     CR-002 limits new attachment uploads to 5 MiB and four declared Content-Type values.
+    CR-003 adds event retry/DLQ statuses and eventId-based idempotency.
 x-revision-history:
   - revision: CR-001
     date: 2026-12-28
@@ -15,6 +16,9 @@ x-revision-history:
   - revision: CR-002
     date: 2026-12-28
     changes: Limit new attachment uploads to 5 MiB and four declared Content-Type values.
+  - revision: CR-003
+    date: 2026-12-29
+    changes: Add retrying/dlq event statuses; enqueue failures remain failed with HTTP 201.
 servers:
   - url: http://localhost:3000
     description: Docker Compose development API
@@ -144,7 +148,7 @@ paths:
               $ref: "#/components/schemas/TaskInput"
       responses:
         "201":
-          description: Task created. eventStatus indicates pending, processed, or failed.
+          description: Task created. eventStatus indicates pending, retrying, processed, dlq, or failed.
           content:
             application/json:
               schema:
@@ -315,7 +319,7 @@ paths:
                     format: uuid
                   status:
                     type: string
-                    enum: [pending, processed, failed]
+                    enum: [pending, retrying, processed, dlq, failed]
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -377,7 +381,7 @@ components:
           format: date-time
         eventStatus:
           type: string
-          enum: [pending, processed, failed]
+          enum: [pending, retrying, processed, dlq, failed]
         attachments:
           type: array
           items:

@@ -18,6 +18,7 @@
 | [requirements-v1.0.md](./requirements-v1.0.md) | v1.0 の要件定義書（基準仕様） | 📋 要件定義 |  
 | [change-analysis-phase1-v1.0.md](./change-analysis-phase1-v1.0.md) | Phase 1 変更要求の差分・影響分析 | 🔍 変更分析 |  
 | [change-analysis-aws-emulator-f009-f010.md](./change-analysis-aws-emulator-f009-f010.md) | F009/F010（S3/SQS 連携）の変更分析 | 🔍 変更分析 |  
+| [change-analysis-cr-003.md](./change-analysis-cr-003.md) | CR-003 SQS イベント処理の信頼性改善 | 🔍 変更分析 |
   
 ## 🏷️ 格納ルール  
   

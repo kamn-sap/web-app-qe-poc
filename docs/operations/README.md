@@ -20,6 +20,7 @@
 | [phase3-e2e-test-results.md](./phase3-e2e-test-results.md) | Phase 3 | E2E テストの実行結果 |  
 | [aws-emulator-f009-f010-test-results.md](./aws-emulator-f009-f010-test-results.md) | F009/F010 | S3/SQS 連携・停止時挙動の検証結果（TR-003） |  
 | [cr-001-test-results.md](./cr-001-test-results.md) | CR-001 | タスク優先度の検証結果（TR-005） |
+| [cr-003-test-results.md](./cr-003-test-results.md) | CR-003 | SQS retry/DLQ/idempotency の検証結果（TR-007） |
   
 ## 🏷️ 格納ルール  
   

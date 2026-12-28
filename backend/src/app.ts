@@ -188,6 +188,7 @@ export const createApp = () => {
     }
     const { title, description = "", priority = "medium" } = validation.value as TaskInput;
     const taskId = randomUUID();
+    const eventId = randomUUID();
     const now = new Date().toISOString();
     const task: TaskRecord = {
       PK: `USER#${ownerId}`,
@@ -195,6 +196,8 @@ export const createApp = () => {
       entityType: "TASK",
       taskId,
       ownerId,
+      eventId,
+      processedEventIds: [],
       title,
       description,
       priority,
@@ -209,7 +212,7 @@ export const createApp = () => {
       await requireSqs().send(
         new SendMessageCommand({
           QueueUrl: config.sqsQueueUrl,
-          MessageBody: JSON.stringify({ taskId, ownerId }),
+          MessageBody: JSON.stringify({ eventId, taskId, ownerId }),
         }),
       );
     } catch (error) {
@@ -217,7 +220,7 @@ export const createApp = () => {
         taskId,
         message: error instanceof Error ? error.message : "Unknown queue error",
       });
-      await markEventFailed(ownerId, taskId);
+      await markEventFailed(ownerId, taskId, eventId);
       task.eventStatus = "failed";
     }
     response.status(201).json(taskResponse(task));

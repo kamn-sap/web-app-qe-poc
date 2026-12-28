@@ -33,9 +33,11 @@ export interface TaskRecord {
   title: string;
   description: string;
   priority?: TaskPriority;
+  eventId: string;
+  processedEventIds?: string[];
   createdAt: string;
   updatedAt: string;
-  eventStatus: "pending" | "processed" | "failed";
+  eventStatus: "pending" | "retrying" | "processed" | "dlq" | "failed";
   attachments: AttachmentRecord[];
 }
 
@@ -275,17 +277,59 @@ export const removeAttachment = async (
 export const markEventProcessed = async (
   ownerId: string,
   taskId: string,
+  eventId: string,
+): Promise<boolean> => {
+  try {
+    await documentClient.send(
+      new UpdateCommand({
+        TableName: config.tableName,
+        Key: taskKey(ownerId, taskId),
+        UpdateExpression:
+          "SET eventStatus = :processed, processedEventIds = list_append(if_not_exists(processedEventIds, :empty), :eventIds)",
+        ConditionExpression:
+          "attribute_exists(PK) AND ownerId = :ownerId AND eventId = :eventId AND eventStatus <> :dlq AND (attribute_not_exists(processedEventIds) OR NOT contains(processedEventIds, :eventId))",
+        ExpressionAttributeValues: {
+          ":processed": "processed",
+          ":ownerId": ownerId,
+          ":eventId": eventId,
+          ":eventIds": [eventId],
+          ":empty": [],
+          ":dlq": "dlq",
+        },
+      }),
+    );
+    return true;
+  } catch (error) {
+    if ((error as { name?: string }).name === "ConditionalCheckFailedException") {
+      const task = await getTask(ownerId, taskId);
+      if (
+        task.processedEventIds?.includes(eventId) ||
+        (task.eventId === eventId && task.eventStatus === "dlq")
+      ) {
+        return false;
+      }
+      throw notFound();
+    }
+    throw dependencyUnavailable("DynamoDB");
+  }
+};
+
+export const markEventFailed = async (
+  ownerId: string,
+  taskId: string,
+  eventId: string,
 ): Promise<void> => {
   try {
     await documentClient.send(
       new UpdateCommand({
         TableName: config.tableName,
         Key: taskKey(ownerId, taskId),
-        UpdateExpression: "SET eventStatus = :processed",
-        ConditionExpression: "attribute_exists(PK) AND ownerId = :ownerId",
+        UpdateExpression: "SET eventStatus = :failed",
+        ConditionExpression: "attribute_exists(PK) AND ownerId = :ownerId AND eventId = :eventId",
         ExpressionAttributeValues: {
-          ":processed": "processed",
+          ":failed": "failed",
           ":ownerId": ownerId,
+          ":eventId": eventId,
         },
       }),
     );
@@ -297,27 +341,52 @@ export const markEventProcessed = async (
   }
 };
 
-export const markEventFailed = async (
+const markEventAttemptStatus = async (
   ownerId: string,
   taskId: string,
+  eventId: string,
+  status: "retrying" | "dlq",
 ): Promise<void> => {
   try {
     await documentClient.send(
       new UpdateCommand({
         TableName: config.tableName,
         Key: taskKey(ownerId, taskId),
-        UpdateExpression: "SET eventStatus = :failed",
-        ConditionExpression: "attribute_exists(PK) AND ownerId = :ownerId",
+        UpdateExpression: "SET eventStatus = :status",
+        ConditionExpression:
+          "attribute_exists(PK) AND ownerId = :ownerId AND eventId = :eventId AND eventStatus <> :processed AND eventStatus <> :dlq",
         ExpressionAttributeValues: {
-          ":failed": "failed",
+          ":status": status,
           ":ownerId": ownerId,
+          ":eventId": eventId,
+          ":processed": "processed",
+          ":dlq": "dlq",
         },
       }),
     );
   } catch (error) {
     if ((error as { name?: string }).name === "ConditionalCheckFailedException") {
+      const task = await getTask(ownerId, taskId);
+      if (
+        task.processedEventIds?.includes(eventId) ||
+        (task.eventId === eventId && task.eventStatus === "dlq")
+      ) {
+        return;
+      }
       throw notFound();
     }
     throw dependencyUnavailable("DynamoDB");
   }
 };
+
+export const markEventRetrying = (
+  ownerId: string,
+  taskId: string,
+  eventId: string,
+): Promise<void> => markEventAttemptStatus(ownerId, taskId, eventId, "retrying");
+
+export const markEventDlq = (
+  ownerId: string,
+  taskId: string,
+  eventId: string,
+): Promise<void> => markEventAttemptStatus(ownerId, taskId, eventId, "dlq");

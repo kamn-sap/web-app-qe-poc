@@ -1,4 +1,5 @@
 import { config } from "./config.js";
+import { randomUUID } from "node:crypto";
 import { SendMessageCommand } from "@aws-sdk/client-sqs";
 import { GetCommand } from "@aws-sdk/lib-dynamodb";
 import { documentClient, sqsClient } from "./aws.js";
@@ -20,11 +21,14 @@ const run = async () => {
   }
 
   const now = new Date().toISOString();
+  const eventId = randomUUID();
   const task: TaskRecord = {
     ...key,
     entityType: "TASK",
     taskId: seedTaskId,
     ownerId: config.seedUserId,
+    eventId,
+    processedEventIds: [],
     title: "Seed task",
     description: "Test fixture created by the seed script",
     priority: "medium",
@@ -36,7 +40,7 @@ const run = async () => {
   await putTask(task);
 
   if (!sqsClient || !config.sqsQueueUrl) {
-    await markEventFailed(config.seedUserId, seedTaskId);
+    await markEventFailed(config.seedUserId, seedTaskId, eventId);
     console.error("Seed task event was not queued; eventStatus is failed because SQS is unavailable.");
   } else {
     try {
@@ -44,13 +48,14 @@ const run = async () => {
         new SendMessageCommand({
           QueueUrl: config.sqsQueueUrl,
           MessageBody: JSON.stringify({
+            eventId,
             taskId: seedTaskId,
             ownerId: config.seedUserId,
           }),
         }),
       );
     } catch (error) {
-      await markEventFailed(config.seedUserId, seedTaskId);
+      await markEventFailed(config.seedUserId, seedTaskId, eventId);
       console.error(
         "Seed task was created but its event could not be queued",
         error instanceof Error ? error.message : "Unknown queue error",
