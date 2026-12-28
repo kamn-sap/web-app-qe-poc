@@ -250,4 +250,57 @@ test.describe("task workflows", () => {
     const status = taskListPage.taskCard(title).locator(".status");
     await expect(status).toContainText("processed", { timeout: 30_000 });
   });
+
+  test("TC-032 REQ-010 FUNC-011 QV-001 QV-002 QV-012 creates edits displays and filters priorities", async ({
+    page,
+    taskListPage,
+    runMarker,
+  }) => {
+    const defaultTitle = `${runMarker}-default`;
+    const editedTitle = `${runMarker}-high-edited`;
+    const highTitle = `${runMarker}-high`;
+    const mediumTitle = `${runMarker}-medium`;
+    const lowTitle = `${runMarker}-low`;
+
+    await taskListPage.createTask(defaultTitle, `${runMarker} default priority`);
+    await taskListPage.createTask(editedTitle, `${runMarker} editable priority`, "high");
+    await taskListPage.createTask(highTitle, `${runMarker} high priority`, "high");
+    await taskListPage.createTask(mediumTitle, `${runMarker} medium priority`, "medium");
+    await taskListPage.createTask(lowTitle, `${runMarker} low priority`, "low");
+
+    await expect(taskListPage.taskCard(defaultTitle).getByText("優先度: medium")).toBeVisible();
+    await expect(taskListPage.taskCard(editedTitle).getByText("優先度: high")).toBeVisible();
+    await taskListPage.editTask(
+      editedTitle,
+      `${editedTitle}-low`,
+      `${runMarker} editable priority`,
+      "low",
+    );
+    const editedLowTitle = `${editedTitle}-low`;
+    await expect(taskListPage.taskCard(editedLowTitle).getByText("優先度: low")).toBeVisible();
+
+    await taskListPage.search(runMarker);
+    await taskListPage.filterByPriority("high");
+    await expect(taskListPage.taskCard(highTitle)).toBeVisible();
+    await expect(taskListPage.taskCard(defaultTitle)).toHaveCount(0);
+    await expect(page.getByLabel("タイトル・説明で検索")).toHaveValue(runMarker);
+
+    await taskListPage.filterByPriority("medium");
+    await expect(taskListPage.taskCard(defaultTitle)).toBeVisible();
+    await expect(taskListPage.taskCard(mediumTitle)).toBeVisible();
+    await expect(taskListPage.taskCard(highTitle)).toHaveCount(0);
+
+    await taskListPage.filterByPriority("low");
+    await expect(taskListPage.taskCard(editedLowTitle)).toBeVisible();
+    await expect(taskListPage.taskCard(lowTitle)).toBeVisible();
+    await expect(taskListPage.taskCard(mediumTitle)).toHaveCount(0);
+
+    await taskListPage.filterByPriority("all");
+    await expect(taskListPage.taskCard(defaultTitle)).toBeVisible();
+    await expect(taskListPage.taskCard(highTitle)).toBeVisible();
+    await expect(taskListPage.taskCard(mediumTitle)).toBeVisible();
+    await expect(taskListPage.taskCard(lowTitle)).toBeVisible();
+    await expect(taskListPage.taskCard(editedLowTitle)).toBeVisible();
+    await expect(page.getByLabel("タイトル・説明で検索")).toHaveValue(runMarker);
+  });
 });

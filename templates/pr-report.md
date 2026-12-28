@@ -2,6 +2,7 @@
 
 - PR:
 - Related Issue:
+- Change analysis (`CR-*`):
 - Change summary:
 
 ## Traceability
@@ -29,3 +30,8 @@
 
 - Reviewer:
 - Decision / follow-up:
+
+## AI contribution
+
+- AI assistant:
+- Generated/changed files and work:

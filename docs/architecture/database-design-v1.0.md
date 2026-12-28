@@ -1,12 +1,21 @@
 # DynamoDB データベース設計 v1.0
 
 - Version: 1.0
+- Revision: CR-001
 - Status: Draft（人間レビュー・承認前）
-- 要件: REQ-002〜REQ-008
-- 機能: FUNC-003〜FUNC-010
+- 要件: REQ-002〜REQ-010
+- 機能: FUNC-003〜FUNC-011
 - アーキテクチャ: [architecture-v1.0.md](./architecture-v1.0.md)
 - API: [api-specification-v1.0.yaml](./api-specification-v1.0.yaml)
 - AWS 連携: [aws-integration-v1.0.md](./aws-integration-v1.0.md)
+- Change analysis: [CR-001](../requirements/change-analysis-cr-001.md)
+- Test design: [TD-005](../test-design/cr-001-test-design.md)
+
+## 改訂履歴
+
+| Revision | Date | Change |
+| --- | --- | --- |
+| CR-001 | 2026-12-28 | Task priority attribute and legacy-item compatibility policy added. |
 
 ## テーブル
 
@@ -18,7 +27,9 @@
 | GSI | なし。全アクセスは認証ユーザーのパーティションを Query し、他ユーザーのデータを横断しない。タスク ID による操作は `PK` と `SK` の両方を所有者由来で指定する。 |
 | ローカル永続化 | DynamoDB Local の `-sharedDb` と `.local/dynamodb/` bind mount。 |
 
-GSI を要しない理由: v1.0 の検索はユーザーのタスク一覧を取得後、アプリケーションでタイトル・説明の部分一致検索を行う。タスク ID 参照は所有者キーがわかっているため基底テーブルの Get/Update/Delete で行う。並び順は v1.0 で定義しない。
+GSI を要しない理由: v1.0 のテキスト検索と CR-001 の優先度絞り込みは、ユーザーのタスク一覧を取得後、アプリケーションで適用する。タスク ID 参照は所有者キーがわかっているため基底テーブルの Get/Update/Delete で行う。
+
+CR-001 でも GSI は追加しない。priority と既存のテキスト検索は、認証主体の `PK` を Query で取得したタスクに対しアプリケーションで AND 条件の絞り込みを行う。priority を使った並べ替えは行わない。
 
 ## 項目形式
 
@@ -33,6 +44,7 @@ GSI を要しない理由: v1.0 の検索はユーザーのタスク一覧を取
 | `ownerId` | String | 認証利用者 ID |
 | `title` | String | 1〜120 Unicode コードポイント |
 | `description` | String | 任意、最大2,000 Unicode コードポイント |
+| `priority` | String | New items: `high` / `medium` / `low`; omitted input is stored as `medium`. Legacy items may not have this attribute and are interpreted as `medium`. |
 | `createdAt` | String | ISO 8601 UTC |
 | `updatedAt` | String | ISO 8601 UTC |
 | `eventStatus` | String | `pending` / `processed` / `failed` |
@@ -49,6 +61,14 @@ GSI を要しない理由: v1.0 の検索はユーザーのタスク一覧を取
 | 自分の一覧 | `Query PK=USER#<authenticatedUserId>`, `begins_with(SK, TASK#)` | 認証主体の PK のみ |
 | 自分のタスク参照/更新/削除 | `GetItem` / 条件付き `UpdateItem` / `DeleteItem` を同じ PK と SK で実行 | PK は認証主体、他者・不在は同じ `404` |
 | 作成イベントの状態 | タスク item の `eventStatus` 更新/読み込み | 所有者 PK を使用 |
+| 優先度別一覧 | 認証主体 `PK` の Query 後、priority をアプリケーションで絞り込む | 他ユーザーの項目は Query 範囲に入らない。欠落属性は `medium` として比較 |
+
+## CR-001 既存データ互換・移行方針
+
+- 既存テーブルへの一括更新、テーブル再作成、item backfill は行わない。
+- 読み取り時に `priority` がない task は `medium` として扱う。API 応答と UI 表示も `medium` を返し、medium filter に含める。
+- 新規 task は必ず priority 属性を保存する。既存 task のタイトル・説明だけを編集した場合は、属性欠落のままでも正常に扱う。利用者が priority を明示して編集した場合はその値を保存する。
+- この方針により v1.0 item の後方互換を保ち、データ移行作業を必要としない。
 
 ## 保持・障害
 

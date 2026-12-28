@@ -19,6 +19,7 @@
 | [phase-0-foundation-test-design.md](./phase-0-foundation-test-design.md) | Phase 0 | 開発基盤のテスト設計 |  
 | [phase3-e2e-test-design.md](./phase3-e2e-test-design.md) | Phase 3 | E2E テスト基盤の設計 |  
 | [aws-emulator-f009-f010-test-design.md](./aws-emulator-f009-f010-test-design.md) | F009/F010 | S3/SQS 連携のテスト設計（TD-003） |  
+| [cr-001-test-design.md](./cr-001-test-design.md) | CR-001 | タスク優先度のテスト設計（TD-005） |
   
 ## 🏷️ 格納ルール  
   

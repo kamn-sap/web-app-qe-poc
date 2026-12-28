@@ -27,6 +27,7 @@ const run = async () => {
     ownerId: config.seedUserId,
     title: "Seed task",
     description: "Test fixture created by the seed script",
+    priority: "medium",
     createdAt: now,
     updatedAt: now,
     eventStatus: "pending",

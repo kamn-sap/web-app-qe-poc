@@ -1,5 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { json, request, RequestError, type Task } from "./api";
+import {
+  isTaskPriority,
+  json,
+  request,
+  RequestError,
+  type Task,
+  type TaskPriority,
+} from "./api";
 
 interface User {
   userId: string;
@@ -19,17 +26,24 @@ function App() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [priority, setPriority] = useState<TaskPriority>("medium");
   const [search, setSearch] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
+  const [activePriority, setActivePriority] = useState<TaskPriority | "all">("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
+  const [editPriority, setEditPriority] = useState<TaskPriority>("medium");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const loadTasks = useCallback(async (query: string) => {
+  const loadTasks = useCallback(async (
+    query: string,
+    selectedPriority: TaskPriority | "all" = "all",
+  ) => {
     const params = new URLSearchParams();
     if (query) params.set("search", query);
+    if (selectedPriority !== "all") params.set("priority", selectedPriority);
     const result = await request<{ items: Task[] }>(`/api/tasks?${params}`);
     setTasks(result.items);
     return result.items;
@@ -62,7 +76,7 @@ function App() {
       if (!active || attempts >= 60) return;
       attempts += 1;
       try {
-        const latest = await loadTasks(activeSearch);
+        const latest = await loadTasks(activeSearch, activePriority);
         if (active && latest.some((task) => task.eventStatus === "pending")) {
           timeout = window.setTimeout(poll, 500);
         }
@@ -75,7 +89,7 @@ function App() {
       active = false;
       if (timeout !== undefined) window.clearTimeout(timeout);
     };
-  }, [activeSearch, loadTasks, pendingTaskIds, user]);
+  }, [activePriority, activeSearch, loadTasks, pendingTaskIds, user]);
 
   const handleLogin = async (event: FormEvent) => {
     event.preventDefault();
@@ -100,6 +114,8 @@ function App() {
       await request<void>("/api/auth/logout", json("POST"));
       setUser(null);
       setTasks([]);
+      setActiveSearch("");
+      setActivePriority("all");
     } catch (logoutError) {
       setError(messageFor(logoutError));
     }
@@ -121,10 +137,11 @@ function App() {
     }
     setLoading(true);
     try {
-      await request<Task>("/api/tasks", json("POST", { title, description }));
+      await request<Task>("/api/tasks", json("POST", { title, description, priority }));
       setTitle("");
       setDescription("");
-      await loadTasks(activeSearch);
+      setPriority("medium");
+      await loadTasks(activeSearch, activePriority);
     } catch (createError) {
       setError(messageFor(createError));
     } finally {
@@ -136,6 +153,7 @@ function App() {
     setEditingId(task.taskId);
     setEditTitle(task.title);
     setEditDescription(task.description);
+    setEditPriority(task.priority);
   };
 
   const handleEdit = async (event: FormEvent, taskId: string) => {
@@ -153,10 +171,14 @@ function App() {
     try {
       await request<Task>(
         `/api/tasks/${taskId}`,
-        json("PATCH", { title: editTitle, description: editDescription }),
+        json("PATCH", {
+          title: editTitle,
+          description: editDescription,
+          priority: editPriority,
+        }),
       );
       setEditingId(null);
-      await loadTasks(activeSearch);
+      await loadTasks(activeSearch, activePriority);
     } catch (editError) {
       setError(messageFor(editError));
     } finally {
@@ -169,7 +191,7 @@ function App() {
     setError("");
     try {
       await request<void>(`/api/tasks/${task.taskId}`, { method: "DELETE" });
-      await loadTasks(activeSearch);
+      await loadTasks(activeSearch, activePriority);
     } catch (deleteError) {
       setError(messageFor(deleteError));
     }
@@ -180,10 +202,25 @@ function App() {
     setError("");
     const query = search.trim();
     try {
-      await loadTasks(query);
+      await loadTasks(query, activePriority);
       setActiveSearch(query);
     } catch (searchError) {
       setError(messageFor(searchError));
+    }
+  };
+
+  const handlePriorityChange = async (value: string) => {
+    const nextPriority = value === "all" ? "all" : isTaskPriority(value) ? value : null;
+    if (nextPriority === null) {
+      setError("優先度の選択が無効です。");
+      return;
+    }
+    setError("");
+    try {
+      await loadTasks(activeSearch, nextPriority);
+      setActivePriority(nextPriority);
+    } catch (priorityError) {
+      setError(messageFor(priorityError));
     }
   };
 
@@ -198,7 +235,7 @@ function App() {
     body.append("file", file);
     try {
       await request(`/api/tasks/${taskId}/attachments`, { method: "POST", body });
-      await loadTasks(activeSearch);
+      await loadTasks(activeSearch, activePriority);
     } catch (attachmentError) {
       setError(messageFor(attachmentError));
     }
@@ -233,7 +270,7 @@ function App() {
         `/api/tasks/${taskId}/attachments/${attachmentId}/content`,
         { method: "DELETE" },
       );
-      await loadTasks(activeSearch);
+      await loadTasks(activeSearch, activePriority);
     } catch (deleteError) {
       setError(messageFor(deleteError));
     }
@@ -288,6 +325,19 @@ function App() {
             説明 <span className="hint">(任意・2,000文字以内)</span>
             <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} />
           </label>
+          <label>
+            優先度
+            <select
+              value={priority}
+              onChange={(event) => {
+                if (isTaskPriority(event.target.value)) setPriority(event.target.value);
+              }}
+            >
+              <option value="high">高 (high)</option>
+              <option value="medium">中 (medium)</option>
+              <option value="low">低 (low)</option>
+            </select>
+          </label>
           <button disabled={loading} type="submit">登録</button>
         </form>
       </section>
@@ -298,6 +348,18 @@ function App() {
           <form className="search-form" onSubmit={handleSearch}>
             <label className="visually-hidden" htmlFor="search">タイトル・説明で検索</label>
             <input id="search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="タイトル・説明で検索" />
+            <label className="visually-hidden" htmlFor="priority-filter">優先度で絞り込み</label>
+            <select
+              id="priority-filter"
+              aria-label="優先度で絞り込み"
+              value={activePriority}
+              onChange={(event) => void handlePriorityChange(event.currentTarget.value)}
+            >
+              <option value="all">すべての優先度</option>
+              <option value="high">高 (high)</option>
+              <option value="medium">中 (medium)</option>
+              <option value="low">低 (low)</option>
+            </select>
             <button type="submit">検索</button>
             <button
               className="secondary"
@@ -305,7 +367,7 @@ function App() {
               onClick={() => {
                 setSearch("");
                 setActiveSearch("");
-                void loadTasks("");
+                void loadTasks("", activePriority);
               }}
             >
               クリア
@@ -328,6 +390,21 @@ function App() {
                       説明
                       <textarea value={editDescription} onChange={(event) => setEditDescription(event.target.value)} rows={3} />
                     </label>
+                    <label>
+                      優先度
+                      <select
+                        value={editPriority}
+                        onChange={(event) => {
+                          if (isTaskPriority(event.target.value)) {
+                            setEditPriority(event.target.value);
+                          }
+                        }}
+                      >
+                        <option value="high">高 (high)</option>
+                        <option value="medium">中 (medium)</option>
+                        <option value="low">低 (low)</option>
+                      </select>
+                    </label>
                     <div className="actions">
                       <button disabled={loading} type="submit">保存</button>
                       <button className="secondary" type="button" onClick={() => setEditingId(null)}>キャンセル</button>
@@ -337,6 +414,9 @@ function App() {
                   <>
                     <div className="task-title-row">
                       <h3>{task.title}</h3>
+                      <span className={`priority priority-${task.priority}`}>
+                        優先度: {task.priority}
+                      </span>
                       <span className={`status status-${task.eventStatus}`}>
                         イベント: {task.eventStatus}
                       </span>

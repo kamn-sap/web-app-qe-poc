@@ -1,22 +1,30 @@
 # アーキテクチャ仕様 v1.0
 
 - Version: 1.0
+- Revision: CR-001
 - Status: Draft（人間レビュー・承認前）
-- 要件: [REQ-001〜REQ-009](../requirements/requirements-v1.0.md)
-- 機能: [FUNC-001〜FUNC-010](../specifications/functional-specifications-v1.0.md)
+- 要件: [REQ-001〜REQ-010](../requirements/requirements-v1.0.md)
+- 機能: [FUNC-001〜FUNC-011](../specifications/functional-specifications-v1.0.md)
 - API: [OpenAPI](./api-specification-v1.0.yaml)
 - DB: [DynamoDB 設計](./database-design-v1.0.md)
 - AWS: [AWS 連携](./aws-integration-v1.0.md)
 - テスト: [TD-002](../test-design/v1.0-test-design.md)、[TD-003](../test-design/aws-emulator-f009-f010-test-design.md)
+- CR-001: [変更分析](../requirements/change-analysis-cr-001.md)、[TD-005](../test-design/cr-001-test-design.md)
+
+## 改訂履歴
+
+| Revision | Date | Change |
+| --- | --- | --- |
+| CR-001 | 2026-12-28 | Frontend/API task priority responsibilities and traceability added. |
 
 ## 構成
 
 | コンポーネント | 技術・責務 | トレーサビリティ |
 | --- | --- | --- |
-| Frontend | React + TypeScript + Vite。ログイン、タスク一覧/CRUD/検索、入力エラー、添付 UI。 | REQ-001〜REQ-005、FUNC-001〜FUNC-009 |
-| Backend API | Node.js 26 + TypeScript + Express。認証、認可、検証、API、DynamoDB/S3/SQS 接続。 | REQ-001〜REQ-006 |
+| Frontend | React + TypeScript + Vite。ログイン、タスク一覧/CRUD/検索・優先度絞り込み、入力エラー、添付 UI。 | REQ-001〜REQ-005、REQ-010、FUNC-001〜FUNC-009、FUNC-011 |
+| Backend API | Node.js 26 + TypeScript + Express。認証、認可、検証、API、DynamoDB/S3/SQS 接続。 | REQ-001〜REQ-006、REQ-010 |
 | Worker | Node.js 26 + TypeScript。SQS 互換キューのタスク作成イベントを処理し、DynamoDB に処理状態を記録。 | REQ-006、FUNC-010 |
-| DynamoDB Local | AWS 公式ローカル版をデータ永続化に使用。 | REQ-002〜REQ-008 |
+| DynamoDB Local | AWS 公式ローカル版をデータ永続化に使用。 | REQ-002〜REQ-008、REQ-010 |
 | S3 互換サービス | AWS 公式 AWS Emulator。Bucket `task-attachments` は Compose initialization で作成。 | REQ-005、FUNC-009 |
 | SQS 互換サービス | AWS 公式 AWS Emulator。Queue `task-created-events` は Compose initialization で作成。 | REQ-006、FUNC-010 |
 
@@ -38,10 +46,12 @@
 ## 仕様間リンク
 
 - 機能と REQ の対応: [機能仕様書](../specifications/functional-specifications-v1.0.md)
+- CR-001 の機能・API・互換性: [機能仕様書 FUNC-011](../specifications/functional-specifications-v1.0.md)、[変更分析](../requirements/change-analysis-cr-001.md)
 - API 契約: [OpenAPI](./api-specification-v1.0.yaml)
 - キー、インデックス、項目: [DB 設計](./database-design-v1.0.md)
 - エミュレーター/依存障害: [AWS 連携](./aws-integration-v1.0.md)
 - 検証: [TD-002](../test-design/v1.0-test-design.md)、[TD-003](../test-design/aws-emulator-f009-f010-test-design.md)、[TR-002](../operations/phase1-test-results.md)、[TR-003](../operations/aws-emulator-f009-f010-test-results.md)
+- CR-001 検証: [TD-005](../test-design/cr-001-test-design.md)、[TR-005](../operations/cr-001-test-results.md)
 
 ## 制約・未決定事項
 
