@@ -3,36 +3,36 @@ name: requirements-analysis
 description: Analyze a change request against approved requirements and specifications, identify impact and unresolved questions, and produce traceable change analysis.
 ---
 
-# Requirements analysis
+# 要件分析
 
-1. Read the change request and acceptance criteria.
-2. Locate the related requirement, functional, API, data, architecture, and AWS integration specifications. Treat approved documents as the source of truth.
-3. Record affected and unchanged requirement/function IDs, expected behavior changes, dependencies, and likely regression areas.
-4. Identify contradictions, missing acceptance criteria, and any decision that would otherwise require an assumption. State the question and its impact; do not invent a specification.
-5. Produce a concise change analysis using [`templates/change-request.md`](../../../templates/change-request.md), including traceability and proposed verification areas.
+1. 変更要求と受入基準を読みます。
+2. 関連する要件、機能、API、データ、アーキテクチャ、AWS 連携の仕様を特定します。承認済み文書を唯一の正とします。
+3. 影響を受ける要件・機能 ID と変更されない ID、想定する振る舞いの変更、依存関係、回帰の可能性がある領域を記録します。
+4. 矛盾、受入基準の不足、前提なしでは決められない事項を特定します。質問と影響を記載し、仕様を作り出してはいけません。
+5. [`templates/change-request.md`](../../../templates/change-request.md) を使い、トレーサビリティと検証案を含む簡潔な変更分析を作成します。
 
-Do not begin implementation when unresolved questions prevent a testable acceptance criterion.
+未解決の質問によって検証可能な受入基準を定められない場合は、実装を開始してはいけません。
 
-## Input
+## 入力
 
-- Change request or GitHub Issue.
-- Approved requirements in `docs/requirements/` and approved v1.0 specifications in `docs/specifications/` and `docs/architecture/`.
-- Applicable quality viewpoints in `docs/quality-model/quality-viewpoints.yaml`.
+- 変更要求または GitHub Issue。
+- `docs/requirements/` の承認済み要件と、`docs/specifications/` および `docs/architecture/` の承認済み v1.0 仕様。
+- `docs/quality-model/quality-viewpoints.yaml` の該当する品質観点。
 
-## Output
+## 成果物
 
-- Change analysis at `docs/requirements/change-analysis-<change-id>.md`, based on `templates/change-request.md`.
-- Record affected requirements, functions, specifications, gaps, and open questions with their IDs; do not assign undocumented application requirements.
+- `templates/change-request.md` に基づく `docs/requirements/change-analysis-<change-id>.md` の変更分析。
+- 影響を受ける要件、機能、仕様、欠落、未解決の質問を ID とともに記録します。文書化されていないアプリケーション要件に ID を割り当ててはいけません。
 
-## Completion criteria
+## 完了条件
 
-- [ ] The affected and unchanged requirements, functions, interfaces, and data are identified.
-- [ ] Gaps, assumptions, and unresolved decisions are recorded with their impact.
-- [ ] Verification areas and traceability are included.
-- [ ] No behavior is inferred where approved specifications are silent.
+- [ ] 影響を受ける要件、機能、インターフェース、データと、影響を受けないものが特定されている。
+- [ ] 欠落、前提、未解決の判断事項が影響とともに記録されている。
+- [ ] 検証領域とトレーサビリティが含まれている。
+- [ ] 承認済み仕様に記載のない振る舞いを推測していない。
 
-## References
+## 参照
 
-- Templates: [`templates/change-request.md`](../../../templates/change-request.md)
-- Requirements and specifications: [`docs/requirements/`](../../../docs/requirements/), [`docs/specifications/`](../../../docs/specifications/), [`docs/architecture/`](../../../docs/architecture/)
-- Quality viewpoints: [`docs/quality-model/quality-viewpoints.yaml`](../../../docs/quality-model/quality-viewpoints.yaml)
+- テンプレート: [`templates/change-request.md`](../../../templates/change-request.md)
+- 要件と仕様: [`docs/requirements/`](../../../docs/requirements/)、[`docs/specifications/`](../../../docs/specifications/)、[`docs/architecture/`](../../../docs/architecture/)
+- 品質観点: [`docs/quality-model/quality-viewpoints.yaml`](../../../docs/quality-model/quality-viewpoints.yaml)

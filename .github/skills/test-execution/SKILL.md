@@ -3,36 +3,36 @@ name: test-execution
 description: Run the checks applicable to a change and record reproducible results and failure evidence.
 ---
 
-# Test execution
+# テスト実行
 
-1. Identify the checks required by the change and the repository's documented commands.
-2. Run checks in an isolated, documented environment and preserve the exact command, tool/environment versions when relevant, and exit status.
-3. Record each result against its `TC-*` and create/link `TR-*` execution records using [`templates/test-results.md`](../../../templates/test-results.md).
-4. For failures, retain actionable logs, screenshots, traces, or reports and identify the failed case. Do not convert a failure into a pass by skipping it.
-5. State which checks were not run and why. Never claim success for an unexecuted check.
+1. 変更に必要な検査と、リポジトリに記載されたコマンドを特定します。
+2. 分離された文書化済み環境で検査を実行し、正確なコマンド、必要に応じてツール・環境のバージョン、終了コードを保持します。
+3. 各結果を `TC-*` に関連付け、[`templates/test-results.md`](../../../templates/test-results.md) を使って `TR-*` 実行記録を作成・リンクします。
+4. 失敗時は、対処に役立つログ、スクリーンショット、trace、レポートを保持し、失敗したケースを特定します。スキップして失敗を成功に変えてはいけません。
+5. 未実行の検査とその理由を明記します。未実行の検査を成功と主張してはいけません。
 
-For asynchronous processing, use a bounded condition-based poll and report its timeout; do not use a fixed sleep as the success criterion.
+非同期処理では、条件に基づく期限付きポーリングを使用し、タイムアウトを報告します。固定時間の待機を成功条件にしてはいけません。
 
-## Input
+## 入力
 
-- Recorded test design and cases in `docs/test-design/`.
-- Approved requirements and specifications relevant to the checks.
-- Test commands and environment instructions already documented by the project.
+- `docs/test-design/` に記録されたテスト設計とケース。
+- 検査に関係する承認済み要件と仕様。
+- プロジェクトに記載済みのテストコマンドと環境手順。
 
-## Output
+## 成果物
 
-- Test execution records using `templates/test-results.md`, stored under `docs/operations/` and identified by `TR-*`.
-- Exact commands, outcomes, environment details, and relevant failure evidence.
+- `templates/test-results.md` を使い、`docs/operations/` に保存した `TR-*` テスト実行記録。
+- 正確なコマンド、結果、環境の詳細、関連する失敗証跡。
 
-## Completion criteria
+## 完了条件
 
-- [ ] Applicable checks are run without altering or suppressing failures.
-- [ ] Each result is linked to its `TC-*` and a `TR-*` execution record.
-- [ ] Commands, environment details, exit status, and evidence are reproducible.
-- [ ] Failed and not-run checks are explicitly reported with reasons.
+- [ ] 該当する検査を、失敗を変更または抑制せずに実行している。
+- [ ] 各結果が `TC-*` と `TR-*` 実行記録にリンクされている。
+- [ ] コマンド、環境の詳細、終了コード、証跡を再現できる。
+- [ ] 失敗および未実行の検査が、その理由とともに明記されている。
 
-## References
+## 参照
 
-- Templates: [`templates/test-results.md`](../../../templates/test-results.md), [`templates/test-cases.md`](../../../templates/test-cases.md)
-- Execution records: [`docs/operations/`](../../../docs/operations/)
-- Requirements and test design: [`docs/requirements/`](../../../docs/requirements/), [`docs/specifications/`](../../../docs/specifications/), [`docs/test-design/`](../../../docs/test-design/)
+- テンプレート: [`templates/test-results.md`](../../../templates/test-results.md)、[`templates/test-cases.md`](../../../templates/test-cases.md)
+- 実行記録: [`docs/operations/`](../../../docs/operations/)
+- 要件とテスト設計: [`docs/requirements/`](../../../docs/requirements/)、[`docs/specifications/`](../../../docs/specifications/)、[`docs/test-design/`](../../../docs/test-design/)
