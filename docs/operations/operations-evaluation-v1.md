@@ -1,7 +1,7 @@
 # Phase 5 Operations Evaluation Report
 
 - Cycle: Phase 5 — 仮運用・評価
-- Change requests / PR: CR-001 / [PR #5](https://github.com/kamn-sap/web-app-qe-poc/pull/5), CR-002 / [PR #6](https://github.com/kamn-sap/web-app-qe-poc/pull/6), CR-003 / [PR #7](https://github.com/kamn-sap/web-app-qe-poc/pull/7), CR-004 / PR作成・CI確認待ち
+- Change requests / PR: CR-001 / [PR #5](https://github.com/kamn-sap/web-app-qe-poc/pull/5), CR-002 / [PR #6](https://github.com/kamn-sap/web-app-qe-poc/pull/6), CR-003 / [PR #7](https://github.com/kamn-sap/web-app-qe-poc/pull/7), CR-004 / [PR #9](https://github.com/kamn-sap/web-app-qe-poc/pull/9)
 - Evaluation period: 2026-12-28 から 2026-12-29（記録された実行日）
 - Evaluators: Copilot SDK in VS Codeによる証跡集計。人間レビュー・承認は未実施。
 
@@ -108,8 +108,8 @@ flowchart LR
 | --- | --- | --- |
 | Docker Compose再現性 | ✅ 良好 | Compose設定、サービス起動、初期化、Backend/Frontend/E2Eの実行が記録済み。E2Eは専用overlayと固定イメージを使用。 |
 | テスト独立性 | ✅ 良好 | ユニークタスクID/marker、テストごとのcleanup、isolated Compose projectを採用。固定seedをE2E本体で使わない運用へ変更。 |
-| CI自動化 | 🟡 設定済み・実行確認待ち | GitHub ActionsにAPI性能ログ、axeを含むE2E、動画モードを設定。CR-004 PRのCI成功を確認する。 |
-| 証跡取得 | 🟡 ローカル確認済み・CI取得待ち | API smoke/performanceログとE2E動画の保存・保持期間を設定。CI上の動画artifactダウンロードをPR実行後に確認する。 |
+| CI自動化 | ✅ CR-004で確認済み | [PR #9 の `test`](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52363185795) と [`Markdown links`](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52363185771) が成功。API性能ログ、axeを含むE2E、動画モードを実行。 |
+| 証跡取得 | ✅ CI artifact取得済み | [15件のE2E動画](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52363185795/artifacts/18079620693)をダウンロードしてWebM形式と確認。[API smoke/performanceログ等](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52363185795/artifacts/18079585763)も取得。動画は3日、通常証跡は14日保持。 |
 | DynamoDB権限問題 | ✅ 対応済み | CIでDynamoDB LocalのSQLite書込先所有権がコンテナUIDと不一致となる問題を確認し、ディレクトリ作成・所有者設定を修正。 |
 | Emulator TLS問題 | ✅ 対応済み | 証明書がlocalhost向けでCompose DNS名と一致しない問題を、Trusted CAとSNI設定で扱った。証明書検証は無効化せず停止時/再作成時を検証。 |
 | Emulator redrive | ✅ 対応済み | CR-003で`maxReceiveCount=3`、visibility 10秒、DLQ retentionを実測し、TC-040〜043として記録。 |
@@ -152,6 +152,6 @@ plan.mdの「各Cycleで測定する項目」は [§10](../../plan.md) にあり
 
 ## 結論
 
-既存サイクルでは13/40の品質副特性をTCでカバーしており、CR-004で時間挙動と包括性の2副特性に限定的な検証を追加しました。性能は単一利用者の逐次測定であり、提案閾値は未承認です。アクセシビリティは指定ルールの自動検査であり、適合表明ではありません。ブラウザマトリクス、手動/支援技術のアクセシビリティ評価、残る利用者中心の操作性評価、セキュリティ監査、本番AWS運用は今後の課題です。
+既存サイクルでは13/40の品質副特性をTCでカバーしており、CR-004で時間挙動と包括性の2副特性に限定的な検証を追加しました。PR #9 の必須CIとartifact取得は確認済みです。性能は単一利用者の逐次測定であり、提案閾値は未承認です。アクセシビリティは指定ルールの自動検査であり、適合表明ではありません。ブラウザマトリクス、手動/支援技術のアクセシビリティ評価、残る利用者中心の操作性評価、セキュリティ監査、本番AWS運用は今後の課題です。
 
 このレポートは証跡に基づく事実のみを記録し、未計測項目を推測していません。人間レビューで未決定事項を判断し、承認の可否を決定してください。

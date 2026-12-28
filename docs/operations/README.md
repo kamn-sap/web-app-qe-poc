@@ -25,7 +25,7 @@
 | `TR-006` | CR-002 テスト実行結果 | CR-002 | 2026-12-28 | 結果記録済み（当時の実行結果） | [cr-002-test-results.md](./cr-002-test-results.md) |
 | `TR-007` | CR-003 テスト実行結果 | CR-003 | 2026-12-29 | 結果記録済み（当時の実行結果） | [cr-003-test-results.md](./cr-003-test-results.md) |
 | — | Phase 5 運用評価 v1.0 | CR-001〜003 | 2026-12-29 | 評価記録済み（人間レビュー前） | [operations-evaluation-v1.md](./operations-evaluation-v1.md) |
-| `TR-008` | CR-004 テスト実行結果 | CR-004 | 2026-12-29 | ローカル実行済み（CI artifact・人間レビュー前） | [cr-004-test-results.md](./cr-004-test-results.md) |
+| `TR-008` | CR-004 テスト実行結果 | CR-004 | 2026-12-29 | ローカル/CI実行済み、artifact取得済み（人間レビュー前） | [cr-004-test-results.md](./cr-004-test-results.md) |
 
 新しいテスト結果または運用評価を作成した場合は、この表に ID（運用評価に ID がない場合は `—`）、タイトル、関連 CR、作成日、ステータス、ファイルへの相対リンクを追記し、作成日昇順を保ってください。
 
