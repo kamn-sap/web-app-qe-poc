@@ -6,7 +6,7 @@
 - テスト設計: [TD-006](../test-design/cr-002-test-design.md)
 - 変更分析: [CR-002](../requirements/change-analysis-cr-002.md)
 - 実行環境: Linux、Docker 29.6.0、Docker Compose 5.1.4、backend Node.js 26、Playwright 1.56.1
-- 対象 SHA: `ac147a1406ea7d2a7501cb23d3bf56d143f35aab`（実行開始時点の `HEAD`。変更は未コミットのため、この SHA は変更後ソースツリーそのものを表さない）
+- 対象 SHA: `ea006ee`（CR-002 の実装・テストを含むコミット。ローカル検証はコミット直前の同一ソースツリーで実施）
 
 ## テストケース結果
 
@@ -35,7 +35,8 @@
 | `docker compose run --rm --no-deps frontend npm run build` | 0 | ✅ 成功 | TypeScript/Vite production build。 |
 | `docker compose config --quiet && python3 -c 'import yaml; d=yaml.safe_load(open("docs/architecture/api-specification-v1.0.yaml")); op=d["paths"]["/api/tasks/{taskId}/attachments"]["post"]; schema=d["components"]["schemas"]["Attachment"]["properties"]; assert "5 MiB" in op["description"]; assert op["requestBody"]["content"]["multipart/form-data"]["encoding"]["file"]["contentType"] == "image/png, image/jpeg, application/pdf, text/plain"; assert "5242880" in schema["size"]["description"]; assert all(mime in schema["contentType"]["description"] for mime in ["image/png", "image/jpeg", "application/pdf", "text/plain"]); print("Compose and OpenAPI YAML/CR-002 constraints validated")'` | 0 | ✅ 成功 | Compose と OpenAPI YAML 構文・添付契約の検証。 |
 | `git diff --check` | 0 | ✅ 成功 | whitespace error なし。 |
-| PR 上の GitHub Actions | — | ⚠️ 未実行 | 変更は未コミットで、現在の branch は `main`。PR が存在しないため PR CI は確認できていない。 |
+| GitHub Actions `test` | 0 | ✅ 成功 | PR #6、`ea006ee`。 [workflow run](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52293680811) |
+| GitHub Actions `Markdown links` | 0 | ✅ 成功 | PR #6、`ea006ee`。 [workflow run](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52293680970) |
 
 ## 失敗・修正履歴と未検証事項
 
@@ -49,4 +50,4 @@
 
 - 証跡の正確性: 上記の失敗は履歴から削除していない。再実行の最終成功と分けて記録した。
 - Content-Type は multipart part の申告値のみを検証する。ファイル署名との一致、Content-Type パラメーター/大小文字の扱い、既存添付の将来的な方針は未決定であり、[CR-002](../requirements/change-analysis-cr-002.md) の判断待ち。
-- PR CI は未実行。PR の作成・人間レビュー・承認も未完了。マージは行っていない。
+- PR #6 の `ea006ee` では必須 CI の `test` と `Markdown links` が成功。追加のレポート記録コミット後の最新 PR head の CI は別途確認する。人間レビュー・承認は未完了。マージは行っていない。
