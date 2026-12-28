@@ -37,6 +37,8 @@
 | `git diff --check` | 0 | ✅ 成功 | whitespace error なし。 |
 | GitHub Actions `test` | 0 | ✅ 成功 | PR #6、`ea006ee`。 [workflow run](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52293680811) |
 | GitHub Actions `Markdown links` | 0 | ✅ 成功 | PR #6、`ea006ee`。 [workflow run](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52293680970) |
+| GitHub Actions `test` | 0 | ✅ 成功 | PR #6、`376c702`（実行時間 2m57s）。[workflow run](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52294383867) |
+| GitHub Actions `Markdown links` | 0 | ✅ 成功 | PR #6、`376c702`（実行時間 6s）。[workflow run](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52294383889) |
 
 ## 失敗・修正履歴と未検証事項
 
@@ -50,4 +52,4 @@
 
 - 証跡の正確性: 上記の失敗は履歴から削除していない。再実行の最終成功と分けて記録した。
 - Content-Type は multipart part の申告値のみを検証する。ファイル署名との一致、Content-Type パラメーター/大小文字の扱い、既存添付の将来的な方針は未決定であり、[CR-002](../requirements/change-analysis-cr-002.md) の判断待ち。
-- PR #6 の `ea006ee` では必須 CI の `test` と `Markdown links` が成功。追加のレポート記録コミット後の最新 PR head の CI は別途確認する。人間レビュー・承認は未完了。マージは行っていない。
+- PR #6 の `ea006ee` とレポート更新コミット `376c702` で必須 CI の `test` と `Markdown links` が成功。人間レビュー・承認は未完了。マージは行っていない。
