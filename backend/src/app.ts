@@ -25,7 +25,12 @@ import {
   type AttachmentRecord,
   type TaskRecord,
 } from "./store.js";
-import { validateTaskInput, type TaskInput, type TaskPatch } from "./task-validation.js";
+import {
+  isTaskPriority,
+  validateTaskInput,
+  type TaskInput,
+  type TaskPatch,
+} from "./task-validation.js";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -36,6 +41,7 @@ const taskResponse = (task: TaskRecord) => ({
   taskId: task.taskId,
   title: task.title,
   description: task.description,
+  priority: task.priority ?? "medium",
   createdAt: task.createdAt,
   updatedAt: task.updatedAt,
   eventStatus: task.eventStatus,
@@ -140,15 +146,28 @@ export const createApp = () => {
   app.get("/api/tasks", async (request, response) => {
     const ownerId = getAuthenticatedUserId(request);
     const query = typeof request.query.search === "string" ? request.query.search.trim() : "";
+    const priority = request.query.priority;
+    if (priority !== undefined && !isTaskPriority(priority)) {
+      throw new ApiError(
+        400,
+        "VALIDATION_ERROR",
+        "Request validation failed",
+        [{ field: "priority", message: "Must be high, medium, or low" }],
+      );
+    }
     const tasks = await listTasks(ownerId);
     const normalized = query.toLocaleLowerCase();
-    const results = normalized
+    const searchResults = normalized
       ? tasks.filter(
           (task) =>
             task.title.toLocaleLowerCase().includes(normalized) ||
             task.description.toLocaleLowerCase().includes(normalized),
         )
       : tasks;
+    const results =
+      priority === undefined
+        ? searchResults
+        : searchResults.filter((task) => (task.priority ?? "medium") === priority);
     response.json({ items: results.map(taskResponse) });
   });
 
@@ -158,7 +177,7 @@ export const createApp = () => {
     if (validation.errors.length > 0) {
       throw validationError(validation);
     }
-    const { title, description = "" } = validation.value as TaskInput;
+    const { title, description = "", priority = "medium" } = validation.value as TaskInput;
     const taskId = randomUUID();
     const now = new Date().toISOString();
     const task: TaskRecord = {
@@ -169,6 +188,7 @@ export const createApp = () => {
       ownerId,
       title,
       description,
+      priority,
       createdAt: now,
       updatedAt: now,
       eventStatus: "pending",

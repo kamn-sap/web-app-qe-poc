@@ -17,7 +17,8 @@ body {
 
 button,
 input,
-textarea {
+textarea,
+select {
   font: inherit;
 }
 
@@ -114,7 +115,8 @@ label {
 }
 
 input,
-textarea {
+textarea,
+select {
   width: 100%;
   padding: 0.65rem;
   border: 1px solid #aab6c3;
@@ -143,6 +145,10 @@ textarea {
 
 .search-form input {
   min-width: min(42vw, 260px);
+}
+
+.search-form select {
+  min-width: 150px;
 }
 
 .task-list {
@@ -174,6 +180,22 @@ textarea {
   border-radius: 12px;
   background: #eef2f6;
   font-size: 0.8rem;
+}
+
+.priority {
+  padding: 0.25rem 0.5rem;
+  border-radius: 12px;
+  background: #eef2f6;
+  font-size: 0.8rem;
+}
+
+.priority-high {
+  color: #a12118;
+  background: #fcebe9;
+}
+
+.priority-low {
+  color: #59697a;
 }
 
 .status-processed {
@@ -255,6 +277,10 @@ textarea {
 
   .search-form input {
     min-width: 100%;
+  }
+
+  .search-form select {
+    flex: 1;
   }
 
   .task-title-row {

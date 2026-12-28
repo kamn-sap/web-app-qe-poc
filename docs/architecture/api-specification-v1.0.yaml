@@ -1,11 +1,16 @@
 openapi: 3.1.0
 info:
   title: Task Management API
-  version: 1.0.0
+  version: 1.1.0
   description: |
-    Draft API contract for REQ-001 through REQ-006 and FUNC-001 through FUNC-010.
+    Draft API contract for REQ-001 through REQ-010 and FUNC-001 through FUNC-011.
     F009/F010 S3/SQS integration is verified with AWS Emulator; see the Japanese
     AWS integration specification for remaining partial-failure decisions.
+    CR-001 adds task priority; the existing `search` parameter is unchanged.
+x-revision-history:
+  - revision: CR-001
+    date: 2026-12-28
+    changes: Add task priority input/output and single-priority list filtering.
 servers:
   - url: http://localhost:3000
     description: Docker Compose development API
@@ -95,9 +100,18 @@ paths:
           schema:
             type: string
           description: Case-insensitive substring match against title or description.
+        - in: query
+          name: priority
+          required: false
+          schema:
+            type: string
+            enum: [high, medium, low]
+          description: |
+            Match one effective task priority. Omit to include all priorities.
+            When combined with search, both filters apply (AND). Repeated values are invalid.
       responses:
         "200":
-          description: Tasks scoped to the authenticated user. Ordering is unspecified.
+          description: Tasks scoped to the authenticated user. Existing ordering is unchanged and unspecified.
           content:
             application/json:
               schema:
@@ -108,6 +122,8 @@ paths:
                     type: array
                     items:
                       $ref: "#/components/schemas/Task"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "503":
@@ -323,10 +339,14 @@ components:
           type: string
           maxLength: 2000
           description: Optional; up to 2,000 Unicode code points.
+        priority:
+          type: string
+          enum: [high, medium, low]
+          default: medium
       required: [title]
     Task:
       type: object
-      required: [taskId, title, description, createdAt, updatedAt, eventStatus, attachments]
+      required: [taskId, title, description, priority, createdAt, updatedAt, eventStatus, attachments]
       properties:
         taskId:
           type: string
@@ -335,6 +355,9 @@ components:
           type: string
         description:
           type: string
+        priority:
+          type: string
+          enum: [high, medium, low]
         createdAt:
           type: string
           format: date-time
@@ -362,6 +385,9 @@ components:
           type: string
           maxLength: 2000
           description: Optional; up to 2,000 Unicode code points.
+        priority:
+          type: string
+          enum: [high, medium, low]
     Attachment:
       type: object
       required: [attachmentId, fileName, size, contentType, createdAt]

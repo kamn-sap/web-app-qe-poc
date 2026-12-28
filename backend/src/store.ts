@@ -13,6 +13,7 @@ import {
 import { config } from "./config.js";
 import { dynamoClient, documentClient } from "./aws.js";
 import { ApiError, dependencyUnavailable, notFound } from "./errors.js";
+import type { TaskPriority } from "./task-validation.js";
 
 export interface AttachmentRecord {
   attachmentId: string;
@@ -31,6 +32,7 @@ export interface TaskRecord {
   ownerId: string;
   title: string;
   description: string;
+  priority?: TaskPriority;
   createdAt: string;
   updatedAt: string;
   eventStatus: "pending" | "processed" | "failed";
@@ -146,7 +148,7 @@ export const listTasks = async (ownerId: string): Promise<TaskRecord[]> => {
 export const updateTask = async (
   ownerId: string,
   taskId: string,
-  fields: { title?: string; description?: string },
+  fields: { title?: string; description?: string; priority?: TaskPriority },
 ): Promise<TaskRecord> => {
   const names: Record<string, string> = {
     "#ownerId": "ownerId",
@@ -166,6 +168,11 @@ export const updateTask = async (
     names["#description"] = "description";
     values[":description"] = fields.description;
     assignments.push("#description = :description");
+  }
+  if (fields.priority !== undefined) {
+    names["#priority"] = "priority";
+    values[":priority"] = fields.priority;
+    assignments.push("#priority = :priority");
   }
 
   try {

@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+type TaskPriority = "high" | "medium" | "low";
+
 export class TaskListPage {
   constructor(private readonly page: Page) {}
 
@@ -17,20 +19,31 @@ export class TaskListPage {
     return marker ? card.filter({ hasText: marker }) : card;
   }
 
-  async createTask(title: string, description: string): Promise<void> {
+  async createTask(
+    title: string,
+    description: string,
+    priority?: TaskPriority,
+  ): Promise<void> {
     const titleInput = this.createForm.getByRole("textbox").nth(0);
     const submit = this.createForm.getByRole("button", { name: "登録" });
-    await this.submitTask(title, description);
+    await this.submitTask(title, description, priority);
     await expect(titleInput).toHaveValue("");
     await expect(submit).toBeEnabled();
   }
 
-  async submitTask(title: string, description: string): Promise<void> {
+  async submitTask(
+    title: string,
+    description: string,
+    priority?: TaskPriority,
+  ): Promise<void> {
     const titleInput = this.createForm.getByRole("textbox").nth(0);
     const submit = this.createForm.getByRole("button", { name: "登録" });
     await expect(submit).toBeEnabled();
     await titleInput.fill(title);
     await this.createForm.getByRole("textbox").nth(1).fill(description);
+    if (priority) {
+      await this.createForm.getByLabel("優先度").selectOption(priority);
+    }
     await submit.click();
   }
 
@@ -38,12 +51,16 @@ export class TaskListPage {
     currentTitle: string,
     nextTitle: string,
     nextDescription: string,
+    priority?: TaskPriority,
   ): Promise<void> {
     const card = this.taskCard(currentTitle);
     await card.getByRole("button", { name: "編集" }).click();
     const form = this.page.locator("form.task-form").nth(1);
     await form.getByRole("textbox").nth(0).fill(nextTitle);
     await form.getByRole("textbox").nth(1).fill(nextDescription);
+    if (priority) {
+      await form.getByLabel("優先度").selectOption(priority);
+    }
     await form.getByRole("button", { name: "保存" }).click();
     await expect(this.taskCard(nextTitle)).toBeVisible();
   }
@@ -68,6 +85,22 @@ export class TaskListPage {
     const response = await responsePromise;
     if (!response.ok()) {
       throw new Error(`Task search failed with HTTP ${response.status()}`);
+    }
+  }
+
+  async filterByPriority(priority: TaskPriority | "all"): Promise<void> {
+    const responsePromise = this.page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === "/api/tasks" &&
+        url.searchParams.get("priority") === (priority === "all" ? null : priority) &&
+        response.request().method() === "GET"
+      );
+    });
+    await this.page.getByLabel("優先度で絞り込み").selectOption(priority);
+    const response = await responsePromise;
+    if (!response.ok()) {
+      throw new Error(`Priority filter failed with HTTP ${response.status()}`);
     }
   }
 }

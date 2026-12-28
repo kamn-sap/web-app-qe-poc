@@ -1,3 +1,9 @@
+export const taskPriorities = ["high", "medium", "low"] as const;
+export type TaskPriority = (typeof taskPriorities)[number];
+
+export const isTaskPriority = (value: string): value is TaskPriority =>
+  taskPriorities.some((priority) => priority === value);
+
 export interface Attachment {
   attachmentId: string;
   fileName: string;
@@ -10,6 +16,7 @@ export interface Task {
   taskId: string;
   title: string;
   description: string;
+  priority: TaskPriority;
   createdAt: string;
   updatedAt: string;
   eventStatus: "pending" | "processed" | "failed";

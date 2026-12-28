@@ -1,11 +1,19 @@
+export const taskPriorities = ["high", "medium", "low"] as const;
+export type TaskPriority = (typeof taskPriorities)[number];
+
+export const isTaskPriority = (value: unknown): value is TaskPriority =>
+  taskPriorities.some((priority) => priority === value);
+
 export interface TaskInput {
   title: string;
   description?: string;
+  priority?: TaskPriority;
 }
 
 export interface TaskPatch {
   title?: string;
   description?: string;
+  priority?: TaskPriority;
 }
 
 export interface ValidationResult<T> {
@@ -26,9 +34,16 @@ export const validateTaskInput = (
 
   const record = input as Record<string, unknown>;
   for (const key of Object.keys(record)) {
-    if (key !== "title" && key !== "description") {
+    if (key !== "title" && key !== "description" && key !== "priority") {
       errors.push({ field: key, message: "Unknown field" });
     }
+  }
+
+  if (Object.hasOwn(record, "priority") && !isTaskPriority(record.priority)) {
+    errors.push({
+      field: "priority",
+      message: "Must be high, medium, or low",
+    });
   }
 
   if (!partial || Object.hasOwn(record, "title")) {
@@ -65,6 +80,9 @@ export const validateTaskInput = (
   }
   if (typeof record.description === "string") {
     value.description = record.description;
+  }
+  if (isTaskPriority(record.priority)) {
+    value.priority = record.priority;
   }
   return { value, errors: [] };
 };
