@@ -28,11 +28,11 @@
   
 ## 🔗 関連ディレクトリ  
   
-```mermaid  
-flowchart LR  
-    REQ["📋 requirements<br/>REQ-*"] --> SPEC["⚙️ specifications<br/>FUNC-*"]  
-    REQ --> TD["🧪 test-design<br/>TD-*"]  
-```  
+```mermaid
+flowchart LR
+    REQ["📋 requirements<br/>REQ-*"] --> SPEC["⚙️ specifications<br/>FUNC-*"]
+    REQ --> TD["🧪 test-design<br/>TD-*"]
+```
   
 | ディレクトリ | 関係 |  
 |---|---|  

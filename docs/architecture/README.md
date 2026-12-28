@@ -27,11 +27,11 @@
   
 ## 🔗 関連ディレクトリ  
   
-```mermaid  
-flowchart LR  
-    SPEC["⚙️ specifications<br/>FUNC-*"] --> ARCH["🏗️ architecture"]  
-    ARCH --> TD["🧪 test-design<br/>TD-*"]  
-```  
+```mermaid
+flowchart LR
+    SPEC["⚙️ specifications<br/>FUNC-*"] --> ARCH["🏗️ architecture"]
+    ARCH --> TD["🧪 test-design<br/>TD-*"]
+```
   
 | ディレクトリ | 関係 |  
 |---|---|  

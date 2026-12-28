@@ -38,10 +38,10 @@
   
 ## 🔗 関連ディレクトリ  
   
-```mermaid  
-flowchart LR  
-    TD["🧪 test-design<br/>TD-*/TC-*"] --> TR["📊 operations<br/>TR-*"]  
-```  
+```mermaid
+flowchart LR
+    TD["🧪 test-design<br/>TD-*/TC-*"] --> TR["📊 operations<br/>TR-*"]
+```
   
 | ディレクトリ | 関係 |  
 |---|---|  

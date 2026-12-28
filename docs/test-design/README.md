@@ -37,12 +37,12 @@
   
 ## 🔗 関連ディレクトリ  
   
-```mermaid  
-flowchart LR  
-    REQ["📋 requirements"] --> TD["🧪 test-design<br/>TD-*/TC-*"]  
-    QV["🎯 quality-model<br/>QV-*"] --> TD  
-    TD --> TR["📊 operations<br/>TR-*"]  
-```  
+```mermaid
+flowchart LR
+    REQ["📋 requirements"] --> TD["🧪 test-design<br/>TD-*/TC-*"]
+    QV["🎯 quality-model<br/>QV-*"] --> TD
+    TD --> TR["📊 operations<br/>TR-*"]
+```
   
 | ディレクトリ | 関係 |  
 |---|---|  

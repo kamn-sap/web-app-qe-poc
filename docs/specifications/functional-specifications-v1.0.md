@@ -142,10 +142,10 @@
 - 再試行: SQS queue の `VisibilityTimeout` は10秒、`maxReceiveCount=3`（初回配信を含む）。1回目または2回目の処理失敗時は `eventStatus=retrying` を記録し、メッセージを削除しない。可視性 timeout 後に SQS が再配信する。段階的 backoff は行わない。
 - DLQ: 3回目の処理失敗時は `eventStatus=dlq` を記録して処理失敗を返し、メッセージを削除しない。SQS redrive policy が `task-created-events-dlq` へ移動し、DLQ の保持期間は14日（1209600秒）。DLQ consumer、手動 replay API は本変更の対象外。
 - 冪等性: message body の `eventId` をキーとする。DynamoDB 条件付き更新で `processedEventIds` に未登録の場合だけ成功状態・IDを記録する。同じ `eventId` が再配信された場合、再度状態を変更せずメッセージを削除する。冪等性状態は task item に保存し、別テーブルを作成しない。
-- 状態遷移:
+- 状態遷移図:
 
-  ```mermaid
-  stateDiagram-v2
+```mermaid
+stateDiagram-v2
     [*] --> pending: task保存・enqueue成功
     pending --> processed: 初回成功
     pending --> retrying: 1回目失敗
@@ -156,7 +156,7 @@
     processed --> processed: 重複eventIdを無変更でack
     dlq --> dlq: terminal
     failed --> failed: enqueue失敗はworker再試行対象外
-  ```
+```
 
 - 異常系: enqueue 自体が失敗した場合、タスク保存は維持して API `201` を返し、`eventStatus=failed` とする（既存契約）。`failed` は queue への enqueue 失敗専用で、worker 処理失敗には使用しない。状態 API はこの値で enqueue 失敗を通知する。
 - 残存リスク: 3回目に `eventStatus=dlq` の DynamoDB 更新が失敗しても SQS は message を redrive できるため、DLQ 内 message と API 上の `retrying` が不一致になり得る。補正 consumer は本変更では追加しない。送信受理後に応答が失われたケース、task 削除後のイベント回復、DLQ replay は未決定/対象外。
