@@ -1,7 +1,7 @@
 # Phase 5 Operations Evaluation Report
 
 - Cycle: Phase 5 — 仮運用・評価
-- Change requests / PR: CR-001 / [PR #5](https://github.com/kamn-sap/web-app-qe-poc/pull/5), CR-002 / [PR #6](https://github.com/kamn-sap/web-app-qe-poc/pull/6), CR-003 / [PR #7](https://github.com/kamn-sap/web-app-qe-poc/pull/7)
+- Change requests / PR: CR-001 / [PR #5](https://github.com/kamn-sap/web-app-qe-poc/pull/5), CR-002 / [PR #6](https://github.com/kamn-sap/web-app-qe-poc/pull/6), CR-003 / [PR #7](https://github.com/kamn-sap/web-app-qe-poc/pull/7), CR-004 / PR作成・CI確認待ち
 - Evaluation period: 2026-12-28 から 2026-12-29（記録された実行日）
 - Evaluators: Copilot SDK in VS Codeによる証跡集計。人間レビュー・承認は未実施。
 
@@ -48,14 +48,14 @@ flowchart LR
 
 ## 2. 品質観点カバレッジ
 
-品質観点マスターの40副特性に対し、TCの設計・実行記録を集計した結果、13副特性が実装済みTCでカバーされました。残り27副特性は、対象外、未実施、承認基準なし、または別レイヤー未実施です。
+品質観点マスターの40副特性に対し、TCの設計・実行記録を集計した結果、13副特性が実装済みTCでカバーされ、2副特性に部分的な検証があります。残り25副特性は対象外、未実施、承認基準なし、または別レイヤー未実施です。CR-004の結果は[TR-008](./cr-004-test-results.md)に記録しています。
 
 | 品質特性 | 副特性 | QV | カバレッジ | 根拠 / 未カバー理由 |
 | --- | --- | --- | --- | --- |
 | 機能適合性 | Functional completeness（機能網羅性） | QV-001 | ✅ カバー | TC-027〜032、TC-044などの承認済み機能フロー |
 | 機能適合性 | Functional correctness（機能正確性） | QV-002 | ✅ カバー | API/VitestとE2Eで入力、状態、永続化を検証 |
 | 機能適合性 | Functional appropriateness（機能適切性） | QV-003 | 未カバー | 業務目的適合性の利用者レビューは未実施 |
-| 性能効率性 | Time behaviour（時間挙動） | QV-004 | 未カバー | 応答時間目標と負荷条件が承認されておらず、性能試験未実施 |
+| 性能効率性 | Time behaviour（時間挙動） | QV-004 | 🟡 部分カバー | TR-008で主要APIを逐次測定し、p50/p95/最大値を記録。性能目標・負荷条件、同時負荷試験は未承認・未実施 |
 | 性能効率性 | Resource utilization（資源使用） | QV-005 | 未カバー | CPU/メモリ/通信量の計測基準と試験未実施 |
 | 性能効率性 | Capacity（容量） | QV-006 | 未カバー | 容量目標と負荷試験未実施 |
 | 互換性 | Co-existence（共存性） | QV-007 | 未カバー | 他アプリとの同時利用試験未実施 |
@@ -65,7 +65,7 @@ flowchart LR
 | 操作性 | Operability（操作性） | QV-011 | ✅ カバー | 既存E2Eと優先度/添付操作でカバー |
 | 操作性 | User error protection（利用者エラー保護） | QV-012 | ✅ カバー | 入力境界、無効値、添付拒否のUI/API検証 |
 | 操作性 | User engagement（利用者関与） | QV-013 | 未カバー | 利用者評価未実施 |
-| 操作性 | Inclusivity（包括性） | QV-014 | 未カバー | アクセシビリティ監査・支援技術検証未実施 |
+| 操作性 | Inclusivity（包括性） | QV-014 | 🟡 部分カバー | TR-008でログイン・タスク一覧をaxe自動検査。キーボード、支援技術、手動評価、正式なWCAG適合判定は未実施 |
 | 操作性 | User assistance（利用支援） | QV-015 | 未カバー | ヘルプ/エラーメッセージの体系的レビュー未実施 |
 | 操作性 | Self-descriptiveness（自己記述性） | QV-016 | 未カバー | UI自己記述性レビュー未実施 |
 | 信頼性 | Faultlessness（無欠陥性） | QV-017 | ✅ カバー | SQS正常処理、リトライ、重複処理を検証 |
@@ -108,8 +108,8 @@ flowchart LR
 | --- | --- | --- |
 | Docker Compose再現性 | ✅ 良好 | Compose設定、サービス起動、初期化、Backend/Frontend/E2Eの実行が記録済み。E2Eは専用overlayと固定イメージを使用。 |
 | テスト独立性 | ✅ 良好 | ユニークタスクID/marker、テストごとのcleanup、isolated Compose projectを採用。固定seedをE2E本体で使わない運用へ変更。 |
-| CI自動化 | ✅ 良好 | GitHub Actionsでtypecheck、build、Compose検証、Vitest、API smoke、Playwright、Markdown linkを実行。 |
-| 証跡取得 | ✅ 良好 | JUnit、HTML report、スクリーンショット、video、Trace、ログ、実行コマンドを証跡として記録。CR-003のE2E artifactはsession-localでありリポジトリ再取得性に制約あり。 |
+| CI自動化 | 🟡 設定済み・実行確認待ち | GitHub ActionsにAPI性能ログ、axeを含むE2E、動画モードを設定。CR-004 PRのCI成功を確認する。 |
+| 証跡取得 | 🟡 ローカル確認済み・CI取得待ち | API smoke/performanceログとE2E動画の保存・保持期間を設定。CI上の動画artifactダウンロードをPR実行後に確認する。 |
 | DynamoDB権限問題 | ✅ 対応済み | CIでDynamoDB LocalのSQLite書込先所有権がコンテナUIDと不一致となる問題を確認し、ディレクトリ作成・所有者設定を修正。 |
 | Emulator TLS問題 | ✅ 対応済み | 証明書がlocalhost向けでCompose DNS名と一致しない問題を、Trusted CAとSNI設定で扱った。証明書検証は無効化せず停止時/再作成時を検証。 |
 | Emulator redrive | ✅ 対応済み | CR-003で`maxReceiveCount=3`、visibility 10秒、DLQ retentionを実測し、TC-040〜043として記録。 |
@@ -125,8 +125,9 @@ flowchart LR
 | タスク削除後のSQSイベント処理 | CR-003 | 未決定 | 削除後にメッセージをどう扱うか、status更新/acknowledgmentをどうするか決定する。 |
 | DLQ status更新失敗時の不整合 | CR-003 | 残存リスク | DynamoDB update失敗時にDLQとtask statusが一致しないケースの補正方法を決定する。 |
 | タスク削除時の添付残存とトランザクション | CR-002/既存仕様 | 未検証 | task削除とS3削除の原子的保証は未検証。 |
-| 性能・負荷試験 | plan Phase 2/3 | 未検証 | 応答時間、CPU/メモリ、容量、スケールの目標と負荷条件を承認し実施する。 |
-| アクセシビリティ | plan品質観点/QV-014 | 未検証 | 審査対象、支援技術、WCAG基準、ブラウザーを決めて監査する。 |
+| 性能目標・負荷試験 | plan Phase 2/3、QV-004〜006 | 部分検証 | TR-008の逐次ベースラインと閾値案をレビューし、目標・同時負荷・CPU/メモリ・容量を承認して検証する。 |
+| アクセシビリティ | plan品質観点/QV-014 | 部分検証 | axeはログイン・タスク一覧の自動検査のみ。審査対象、支援技術、WCAG基準、ブラウザーを決め、手動監査する。 |
+| 操作性の利用者評価 | QV-009、QV-010、QV-013、QV-015、QV-016 | 未検証 | 初回利用者の認識性・習得性・関与、ヘルプ/エラー案内、自己記述性を利用者と評価する。 |
 | ブラウザマトリクス | plan/QV-032 | 未検証 | 対象ブラウザー、OS、画面幅を承認する。 |
 | 手動DLQ replay/retention運用 | CR-003 | 対象外 | 運用手順、権限、保持期限、再処理後の状態を別途設計する。 |
 | 本番AWS fidelity/IAM/security | TR-003/TR-004 | 未検証 | エミュレーター検証から本番AWS契約への適合性を別途検証する。 |
@@ -151,6 +152,6 @@ plan.mdの「各Cycleで測定する項目」は [§10](../../plan.md) にあり
 
 ## 結論
 
-改善サイクルの機能実装と自動検証は完了し、13/40の品質副特性に実装済みTCが紐付きました。DynamoDB権限、Emulator TLS、テストランナー設定などの基盤問題は再現性を確保する形で修正されています。一方、性能、アクセシビリティ、ブラウザマトリクス、セキュリティ監査、本番AWS運用は未検証です。
+既存サイクルでは13/40の品質副特性をTCでカバーしており、CR-004で時間挙動と包括性の2副特性に限定的な検証を追加しました。性能は単一利用者の逐次測定であり、提案閾値は未承認です。アクセシビリティは指定ルールの自動検査であり、適合表明ではありません。ブラウザマトリクス、手動/支援技術のアクセシビリティ評価、残る利用者中心の操作性評価、セキュリティ監査、本番AWS運用は今後の課題です。
 
 このレポートは証跡に基づく事実のみを記録し、未計測項目を推測していません。人間レビューで未決定事項を判断し、承認の可否を決定してください。

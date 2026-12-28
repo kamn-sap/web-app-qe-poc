@@ -2,7 +2,7 @@
 
 - Design ID: `TD-008`
 - Change request: `CR-004`
-- Status: Draft — implementation and human review pending
+- Status: Draft — implementation and local execution recorded; human review pending
 - Related requirements: `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`
 - Related functions: `FUNC-001`, `FUNC-003`, `FUNC-004`
 - Quality viewpoints: `QV-004`, `QV-014`, `QV-029`, `QV-031`
@@ -81,7 +81,7 @@
 - Preconditions and data: Playwright config with default and opt-in video modes; CI runs the E2E suite and API smoke command.
 - Steps:
   1. Inspect the default config and run E2E without `E2E_VIDEO=on`; verify videos are retained only for failures.
-  2. Run the entire E2E suite with `E2E_VIDEO=on`; verify one video per test.
+  2. Run the entire E2E suite with `E2E_VIDEO=on`; verify that every test has retained video evidence (separate browser contexts may produce additional videos).
   3. In CI video mode, verify a dedicated video artifact is uploaded with retention at most 3 days and download at least one `.webm`.
   4. Verify the API smoke artifact contains stdout/stderr and the smoke step fails if the command exits non-zero.
 - Expected result: Default remains `retain-on-failure`; opt-in mode uses `on`; all-test video upload occurs only in opt-in mode; a downloaded artifact contains playable `.webm` files; smoke logs are available without hiding command failure.

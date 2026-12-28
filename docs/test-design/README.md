@@ -24,7 +24,7 @@
 | `TD-005` | CR-001 タスク優先度 テスト設計 | CR-001 | 2026-12-28 | Draft（人間レビュー前） | [cr-001-test-design.md](./cr-001-test-design.md) |
 | `TD-006` | CR-002 添付制限 テスト設計 | CR-002 | 2026-12-28 | Draft（人間レビュー前） | [cr-002-test-design.md](./cr-002-test-design.md) |
 | `TD-007` | CR-003 SQS 信頼性 テスト設計 | CR-003 | 2026-12-29 | Draft（人間レビュー前） | [cr-003-test-design.md](./cr-003-test-design.md) |
-| `TD-008` | CR-004 品質証跡改善 テスト設計 | CR-004 | 2026-12-29 | Draft（実装・人間レビュー前） | [cr-004-test-design.md](./cr-004-test-design.md) |
+| `TD-008` | CR-004 品質証跡改善 テスト設計 | CR-004 | 2026-12-29 | Draft（実装・ローカル実行済み、人間レビュー前） | [cr-004-test-design.md](./cr-004-test-design.md) |
 
 新しいテスト設計を作成した場合は、この表に ID、タイトル、関連 CR、作成日、ステータス、ファイルへの相対リンクを追記し、作成日昇順を保ってください。
 
