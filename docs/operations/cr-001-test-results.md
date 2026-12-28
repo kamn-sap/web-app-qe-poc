@@ -2,7 +2,7 @@
 
 - Result ID: `TR-005`
 - Execution date: 2026-12-28 (JST)
-- Change request / PR: `CR-001` / PR creation pending
+- Change request / PR: `CR-001` / [PR #5](https://github.com/kamn-sap/web-app-qe-poc/pull/5)
 - Environment: Linux; Docker 29.6.0; Docker Compose 5.1.4; backend container Node.js v26.15.1; Playwright 1.56.1
 - Commit tested: `ecdaef97bbd68cc0ec35f7e393e468dbf61481ad`
 - Design: [TD-005](../test-design/cr-001-test-design.md)
@@ -35,11 +35,12 @@
 | `docker compose -f compose.yaml -f tests/e2e/compose.e2e.yaml run --rm e2e` | 0 | pass | 10/10 E2E cases passed (`TC-018`–`TC-026`, `TC-032`); no skips. |
 | OpenAPI YAML parse and priority-contract assertions (`python3 -c 'import yaml; d=yaml.safe_load(open("docs/architecture/api-specification-v1.0.yaml")); assert d["info"]["version"] == "1.1.0"; assert "priority" in d["components"]["schemas"]["Task"]["required"]; assert d["paths"]["/api/tasks"]["get"]["parameters"][1]["name"] == "priority"; print("OpenAPI YAML syntax and priority contract checks passed")'`) | 0 | pass | YAML parsed and priority query/response contract assertions passed. |
 | `git diff --cached --check` | 0 | pass | No whitespace errors before commit. |
-| GitHub Actions PR checks | not run | Pending PR creation and push. | Update this record with PR check run links and results. |
+| GitHub Actions `test` workflow | 0 | pass | Passed on PR head `9339031801aa7f18223fc0e066f79276439c111e` in [run 52285426111](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52285426111). |
+| GitHub Actions `Markdown links` workflow | 0 | pass | Passed on PR head `9339031801aa7f18223fc0e066f79276439c111e` in [run 52285426043](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52285426043). |
 
 ## Failures, deviations, and unverified areas
 
 - No test failed, was skipped, or had its expected result changed; no test-fix iterations were needed.
 - The existing negative SQS dependency test emitted its expected `Task creation event enqueue failed` log while passing.
-- GitHub Actions CI and its uploaded evidence artifact were not available at the time of this local execution record; the PR must be checked before approval.
+- Both required GitHub Actions checks passed on the PR code head. The follow-up commit only records these results; verify its PR checks before approval.
 - Multi-select filtering and priority sorting were explicitly excluded by requester decision; they are not claimed as tested.
