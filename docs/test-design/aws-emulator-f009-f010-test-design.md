@@ -50,7 +50,7 @@
 ### `TC-013` — S3 attachment lifecycle
 
 - Preconditions and data: Authenticated owner, owned task, AWS Emulator initialized; unique binary content and filename.
-- Steps: Attempt a 10 MiB + 1 byte upload; upload two valid attachments; download one and compare exact bytes/content type; delete both; query task and try downloading a deleted attachment.
+- Steps: Attempt a 5 MiB + 1 byte upload with a permitted Content-Type; upload permitted attachments; download one and compare exact bytes/content type; delete both; query task and try downloading a deleted attachment. `TD-006` adds exact 5 MiB acceptance and Content-Type allowlist cases.
 - Expected result: Oversized upload returns `400` without creating metadata; both valid uploads return `201`; downloaded bytes/content type match; each delete returns `204`; metadata is removed and subsequent download returns `404`.
 - Cleanup: Delete the task and any remaining test attachment.
 - Evidence: API status/body, content hash/size, and test cleanup outcome.

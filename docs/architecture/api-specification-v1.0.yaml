@@ -7,10 +7,14 @@ info:
     F009/F010 S3/SQS integration is verified with AWS Emulator; see the Japanese
     AWS integration specification for remaining partial-failure decisions.
     CR-001 adds task priority; the existing `search` parameter is unchanged.
+    CR-002 limits new attachment uploads to 5 MiB and four declared Content-Type values.
 x-revision-history:
   - revision: CR-001
     date: 2026-12-28
     changes: Add task priority input/output and single-priority list filtering.
+  - revision: CR-002
+    date: 2026-12-28
+    changes: Limit new attachment uploads to 5 MiB and four declared Content-Type values.
 servers:
   - url: http://localhost:3000
     description: Docker Compose development API
@@ -216,7 +220,11 @@ paths:
       tags: [Attachments]
       operationId: uploadAttachment
       summary: Upload an attachment to an owned task
-      description: Maximum file size is 10 MiB. File formats are unrestricted.
+      description: |
+        New uploads are limited to 5 MiB and declared Content-Type must be one of
+        image/png, image/jpeg, application/pdf, or text/plain. The backend validates
+        the declared Content-Type; it does not inspect file signatures. Existing
+        attachment migration/handling policy is not decided by CR-002.
       requestBody:
         required: true
         content:
@@ -228,6 +236,9 @@ paths:
                 file:
                   type: string
                   format: binary
+            encoding:
+              file:
+                contentType: image/png, image/jpeg, application/pdf, text/plain
       responses:
         "201":
           description: Attachment uploaded.
@@ -400,9 +411,10 @@ components:
         size:
           type: integer
           minimum: 0
-          maximum: 10485760
+          description: New uploads are at most 5 MiB (5242880 bytes). Existing records are not rewritten; see CR-002.
         contentType:
           type: string
+          description: New uploads use one of image/png, image/jpeg, application/pdf, or text/plain. Existing records are not rewritten; see CR-002.
         createdAt:
           type: string
           format: date-time

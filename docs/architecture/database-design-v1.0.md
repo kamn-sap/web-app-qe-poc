@@ -1,7 +1,7 @@
 # DynamoDB データベース設計 v1.0
 
 - Version: 1.0
-- Revision: CR-001
+- Revision: CR-002
 - Status: Draft（人間レビュー・承認前）
 - 要件: REQ-002〜REQ-010
 - 機能: FUNC-003〜FUNC-011
@@ -10,12 +10,14 @@
 - AWS 連携: [aws-integration-v1.0.md](./aws-integration-v1.0.md)
 - Change analysis: [CR-001](../requirements/change-analysis-cr-001.md)
 - Test design: [TD-005](../test-design/cr-001-test-design.md)
+- CR-002 analysis/design: [CR-002](../requirements/change-analysis-cr-002.md)、[TD-006](../test-design/cr-002-test-design.md)
 
 ## 改訂履歴
 
 | Revision | Date | Change |
 | --- | --- | --- |
 | CR-001 | 2026-12-28 | Task priority attribute and legacy-item compatibility policy added. |
+| CR-002 | 2026-12-28 | Attachment metadata shape unchanged; new-upload constraints and existing-record treatment documented. |
 
 ## テーブル
 
@@ -69,6 +71,12 @@ CR-001 でも GSI は追加しない。priority と既存のテキスト検索�
 - 読み取り時に `priority` がない task は `medium` として扱う。API 応答と UI 表示も `medium` を返し、medium filter に含める。
 - 新規 task は必ず priority 属性を保存する。既存 task のタイトル・説明だけを編集した場合は、属性欠落のままでも正常に扱う。利用者が priority を明示して編集した場合はその値を保存する。
 - この方針により v1.0 item の後方互換を保ち、データ移行作業を必要としない。
+
+## CR-002 添付メタデータ互換
+
+- Attachment metadata の属性・保存形式は変更しない。新規アップロードのみ5 MiB以下かつ指定された4種の Content-Type に制限する。
+- 既存 item の S3 object と DynamoDB metadata は CR-002 では移行・書換えしない。既存添付の一覧、取得、削除には新規アップロード制限を遡及適用しない。
+- 既存添付が新しい上限または Content-Type 条件に適合しない場合の恒久的な取り扱いは未決定事項であり、[CR-002](../requirements/change-analysis-cr-002.md) を参照。
 
 ## 保持・障害
 

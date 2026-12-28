@@ -32,9 +32,18 @@ import {
   type TaskPatch,
 } from "./task-validation.js";
 
+const maxAttachmentSize = 5 * 1024 * 1024;
+const allowedAttachmentContentTypes = new Set([
+  "image/png",
+  "image/jpeg",
+  "application/pdf",
+  "text/plain",
+]);
+
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  // Multer rejects at its configured count; allow one extra byte to accept the exact contract limit.
+  limits: { fileSize: maxAttachmentSize + 1, files: 1 },
 });
 
 const taskResponse = (task: TaskRecord) => ({
@@ -257,6 +266,14 @@ export const createApp = () => {
     if (!file) {
       throw new ApiError(400, "VALIDATION_ERROR", "A file is required");
     }
+    if (!allowedAttachmentContentTypes.has(file.mimetype)) {
+      throw new ApiError(
+        400,
+        "VALIDATION_ERROR",
+        "File Content-Type is not permitted",
+        [{ field: "file", message: "Use image/png, image/jpeg, application/pdf, or text/plain" }],
+      );
+    }
     const client = requireS3();
     const attachmentId = randomUUID();
     const fileName = safeFileName(file.originalname);
@@ -353,7 +370,7 @@ export const createApp = () => {
       response.status(400).json({
         error: {
           code: "VALIDATION_ERROR",
-          message: "File must not exceed 10 MiB",
+          message: "File must not exceed 5 MiB",
         },
       });
       return;
