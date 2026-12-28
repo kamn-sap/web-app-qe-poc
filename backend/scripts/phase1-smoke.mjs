@@ -115,8 +115,8 @@ try {
   const attachmentContent = Buffer.from([0, 1, 2, 127, 128, 255]);
   form.append(
     "file",
-    new Blob([attachmentContent], { type: "application/octet-stream" }),
-    "smoke.bin",
+    new Blob([attachmentContent], { type: "text/plain" }),
+    "smoke.txt",
   );
   const attachmentResponse = await call("POST", `/api/tasks/${taskId}/attachments`, form);
   if (expectEmulatorUnavailable) {
@@ -138,7 +138,7 @@ try {
     if (!downloadedBytes.equals(attachmentContent)) {
       throw new Error("downloaded attachment content differs from uploaded bytes");
     }
-    if (!downloaded.headers.get("content-type")?.startsWith("application/octet-stream")) {
+    if (!downloaded.headers.get("content-type")?.startsWith("text/plain")) {
       throw new Error("downloaded attachment content type did not match");
     }
 

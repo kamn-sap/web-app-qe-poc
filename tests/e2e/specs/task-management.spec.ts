@@ -211,12 +211,12 @@ test.describe("task workflows", () => {
     await taskListPage.createTask(title, `${runMarker} attachment fixture`);
     await expect(taskListPage.taskCard(title)).toBeVisible();
     const card = taskListPage.taskCard(title);
-    const content = Buffer.from([0, 1, 2, 127, 128, 255]);
-    const fileName = `${runMarker}.bin`;
+    const content = Buffer.from(`${runMarker} attachment fixture\n`);
+    const fileName = `${runMarker}.txt`;
 
     await card.locator('input[type="file"]').setInputFiles({
       name: fileName,
-      mimeType: "application/octet-stream",
+      mimeType: "text/plain",
       buffer: content,
     });
     const attachment = card.locator(".attachment-row").filter({ hasText: fileName });
@@ -233,11 +233,32 @@ test.describe("task workflows", () => {
     await expect(attachment).toHaveCount(0);
 
     await card.locator('input[type="file"]').setInputFiles({
-      name: `${runMarker}-too-large.bin`,
-      mimeType: "application/octet-stream",
-      buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
+      name: `${runMarker}-too-large.txt`,
+      mimeType: "text/plain",
+      buffer: Buffer.alloc(5 * 1024 * 1024 + 1),
     });
-    await expect(page.getByRole("alert")).toContainText("10 MiB");
+    await expect(page.getByRole("alert")).toContainText("5 MiB");
+    await expect(card.locator(".attachment-row")).toHaveCount(0);
+  });
+
+  test("TC-037 CR-002 REQ-005 QV-012 QV-002 gives feedback for a disallowed file type", async ({
+    page,
+    taskListPage,
+    runMarker,
+  }) => {
+    const title = `${runMarker}-invalid-attachment-task`;
+    await taskListPage.createTask(title, `${runMarker} invalid attachment fixture`);
+    const card = taskListPage.taskCard(title);
+
+    await card.locator('input[type="file"]').setInputFiles({
+      name: `${runMarker}.bin`,
+      mimeType: "application/octet-stream",
+      buffer: Buffer.from("not an allowed media type"),
+    });
+
+    await expect(page.getByRole("alert")).toContainText(
+      "PNG、JPEG、PDF、テキストファイルのみ添付できます。",
+    );
     await expect(card.locator(".attachment-row")).toHaveCount(0);
   });
 

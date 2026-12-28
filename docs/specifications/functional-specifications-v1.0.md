@@ -1,19 +1,21 @@
 # 機能仕様書 v1.0
 
 - Version: 1.0
-- Revision: CR-001
+- Revision: CR-002
 - Status: Draft（人間レビュー・承認前。FUNC-009/010 実連携は [TR-003](../operations/aws-emulator-f009-f010-test-results.md) で検証済み）
 - 関連要件: [REQ-001〜REQ-010](../requirements/requirements-v1.0.md)
 - API: [OpenAPI 1.1.0（v1.0 baseline revision）](../architecture/api-specification-v1.0.yaml)
 - データ: [DynamoDB 設計 v1.0](../architecture/database-design-v1.0.md)
 - AWS 連携: [AWS 連携仕様 v1.0](../architecture/aws-integration-v1.0.md)
 - テスト設計: [TD-002](../test-design/v1.0-test-design.md)、[TD-003](../test-design/aws-emulator-f009-f010-test-design.md)、[TD-005](../test-design/cr-001-test-design.md)
+- CR-002 分析・テスト設計: [CR-002](../requirements/change-analysis-cr-002.md)、[TD-006](../test-design/cr-002-test-design.md)
 
 ## 改訂履歴
 
 | Revision | Date | Change |
 | --- | --- | --- |
 | CR-001 | 2026-12-28 | `FUNC-011` タスク優先度、単一フィルター、既存データ互換を追加。 |
+| CR-002 | 2026-12-28 | `FUNC-009` 新規添付を最大5 MiB・指定4 Content-Type に制限。 |
 
 ## 機能一覧
 
@@ -123,10 +125,12 @@
 ### FUNC-009 — F009 ファイル添付
 
 - 関連要件: `REQ-005`。品質観点: `QV-008`、`QV-019`、`QV-021`、`QV-022`。
-- 事前条件: 認証済みで自分のタスクを指定。ファイルサイズは10 MiB 以下。
+- 事前条件: 認証済みで自分のタスクを指定。新規アップロードは5 MiB 以下で、multipart の Content-Type が `image/png`、`image/jpeg`、`application/pdf`、`text/plain` のいずれか。
 - 正常系: 添付を S3 互換ストレージへ保存し、所有者・タスクに紐づくメタデータを返す。取得は認可後にストリームする。削除は添付と関連オブジェクトを削除する。
-- 異常系: 10 MiB 超過は `400`、他者/不在のタスクまたは添付は `404`、S3 不通/未構成は `503`。
-- 実装・検証: AWS Emulator の S3 bucket `task-attachments` を使用する。upload/download/delete の実連携、複数添付、10 MiB 超過、Emulator 停止時の `503` を `TD-003` / `TR-003` で検証した。
+- 異常系: 5 MiB 超過または許可されていない multipart Content-Type は `400`。他者/不在のタスクまたは添付は `404`、S3 不通/未構成は `503`。
+- Content-Type 検証: Backend は multipart part に申告された Content-Type を許可リストと照合する。ファイル内容のシグネチャ照合はこの変更では行わない。Content-Type 偽装対策の必要性は CR-002 の未決定事項。
+- 既存添付との整合: この変更は既存 S3 object / DynamoDB metadata を移行・書換えせず、ダウンロード・削除では新規アップロード制限を再適用しない。5 MiB 超または許可リスト外の既存添付を今後どう扱うかは未決定であり、[CR-002](../requirements/change-analysis-cr-002.md) に記録する。
+- 実装・検証: AWS Emulator の S3 bucket `task-attachments` を使用する。upload/download/delete の実連携、許可 Content-Type、5 MiB 境界、非許可 Content-Type、Emulator 停止時の `503` を `TD-006` / `TR-006` で検証する。
 - 未決定: S3 object 操作と DynamoDB metadata 操作の部分失敗時の補償・回復条件。
 
 ### FUNC-010 — F010 非同期イベント

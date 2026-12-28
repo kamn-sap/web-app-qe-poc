@@ -1,13 +1,14 @@
 # タスク管理 Web アプリ 要件定義書
 
 - Version: 1.0
-- Revision: CR-001
+- Revision: CR-002
 - Status: Draft（人間レビュー・承認前）
 - Review date: 2026-12-28
 - Change analysis: [Phase 1 変更分析](./change-analysis-phase1-v1.0.md)
 - CR-001 change analysis: [タスク優先度](./change-analysis-cr-001.md)
+- CR-002 change analysis: [添付ファイル制限](./change-analysis-cr-002.md)
 - Functional specifications: [機能仕様書 v1.0](../specifications/functional-specifications-v1.0.md)
-- Test design: [TD-002](../test-design/v1.0-test-design.md)、[TD-003](../test-design/aws-emulator-f009-f010-test-design.md)
+- Test design: [TD-002](../test-design/v1.0-test-design.md)、[TD-003](../test-design/aws-emulator-f009-f010-test-design.md)、[TD-006](../test-design/cr-002-test-design.md)
 - F009/F010 execution: [TR-003](../operations/aws-emulator-f009-f010-test-results.md)
 - Architecture: [アーキテクチャ v1.0](../architecture/architecture-v1.0.md)
 
@@ -16,6 +17,7 @@
 | Revision | Date | Change |
 | --- | --- | --- |
 | CR-001 | 2026-12-28 | `REQ-010` タスク優先度を追加。 |
+| CR-002 | 2026-12-28 | `REQ-005` の新規添付サイズ上限と許可 Content-Type を変更。 |
 
 ## 要件
 
@@ -25,7 +27,7 @@
 | REQ-002 | 認証済み利用者は自分のタスクのみ一覧・登録・参照・編集・削除できる。 | 利用者間のデータ分離。 | 必須 | 他利用者のタスク ID を指定した操作で、そのタスクの内容が返却・変更されない。 | Phase 1 作業依頼 |
 | REQ-003 | 利用者は自分のタスクを一覧表示し、タイトルと説明を部分一致検索し、優先度で単一選択の絞り込みができる。 | タスク発見性。 | 必須 | 一覧・検索・絞り込み結果が認証利用者のタスクに限定される。検索は大文字・小文字を区別しない。検索と優先度は AND で併用できる。 | Phase 1 作業依頼、および CR-001 |
 | REQ-004 | タスクのタイトルは必須で1〜120文字、説明は任意で最大2,000文字とする。入力された優先度は `high` / `medium` / `low` のいずれかとする。 | 入力を検証し、一貫したデータを保持する。 | 必須 | 上限内の値は受理され、空タイトル・上限超過・無効な優先度は拒否される。UI と API の双方で検証する。 | Phase 1 作業依頼、および CR-001 |
-| REQ-005 | 利用者は自分のタスクに複数のファイルを添付し、取得・削除できる。各ファイルは最大10 MiB、形式制限なし。 | タスク関連資料を保持する。 | 必須 | 添付・取得・削除が利用者とタスクの所有権で制限される。AWS 連携障害時は失敗を明示し、成功応答を返さない。 | Phase 1 作業依頼、および承認済み暫定案 |
+| REQ-005 | 利用者は自分のタスクに複数のファイルを添付し、取得・削除できる。新規添付は各ファイル最大5 MiB、Content-Type は `image/png`、`image/jpeg`、`application/pdf`、`text/plain` に限定する。 | タスク関連資料を保持し、受理するサイズと形式を制限する。 | 必須 | 許可された Content-Type で5 MiB以下の新規添付は受理し、5 MiB超過と非許可 Content-Type は拒否する。添付・取得・削除は所有権で制限し、AWS 障害時は失敗を明示する。 | CR-002 |
 | REQ-006 | タスク登録時にタスク作成イベントを SQS 互換キューへ送り、ワーカーが処理済み状態を記録する。 | 非同期イベント連携を検証する。 | 必須 | 登録イベントをワーカーが処理し、処理済み状態を API で確認できる。AWS 障害を成功として扱わない。 | Phase 1 作業依頼、および承認済み暫定案 |
 | REQ-007 | 全アプリケーションサービスと利用する AWS エミュレーターは Docker Compose で起動でき、Node.js 等のホストインストールを要求しない。 | 再現可能な検証環境を提供する。 | 必須 | Compose で定義されたサービスが起動し、環境と初期化手順が文書化される。 | Phase 1 作業依頼 |
 | REQ-008 | テスト用データを再現可能に初期化できる。 | 手動・自動テストの環境を分離する。 | 必須 | 文書化された seed 手段でテスト利用者とデータを作成でき、資格情報をソースコードやログへ出さない。 | Phase 1 作業依頼、および承認済み暫定案 |
@@ -40,7 +42,7 @@
 | C-002 | Backend は Node.js 26 + TypeScript、HTTP フレームワークは Express。 | 本変更の設計。Express は依頼で許可された候補。 | Draft |
 | C-003 | 永続データベースは AWS 公式 DynamoDB Local。PostgreSQL を使わない。 | 依頼者 | 指定済み |
 | C-004 | AWS 公式エミュレーターで S3/SQS が使えない場合、MinIO、ElasticMQ 等の代替を選ばず、未決定事項として残す。 | 依頼者 | 指定済み |
-| C-005 | タイトル上限120文字、説明上限2,000文字、複数添付、10 MiB/ファイル、形式制限なし、環境変数で seed 資格情報を与える。 | 依頼者 | 暫定案を承認済み |
+| C-005 | タイトル上限120文字、説明上限2,000文字、複数添付、CR-002 による新規添付5 MiB/ファイルと4種類の Content-Type、環境変数で seed 資格情報を与える。 | 依頼者 | CR-002 反映 |
 | C-006 | S3/SQS は AWS 公式 AWS Emulator を用いる。Compose 用 image は公式 Docker guide に従い build する。 | AWS サービス選択 | AWS Emulator の S3/SQS 実連携を検証済み（詳細は AWS 連携仕様と TR-003） |
 
 ## 未決定事項

@@ -1,37 +1,74 @@
-# PR quality report
+# PR 品質レポート
 
-- PR:
-- Related Issue:
-- Change analysis (`CR-*`):
-- Change summary:
+<!-- 本文は日本語。冒頭に「このPRで何が変わるか」を2〜3文の平易な日本語で説明する。 -->
 
-## Traceability
+このPRでは、<利用者に見える変更>を行います。これにより、<解決する問題・目的>が実現します。
 
-- Requirements (`REQ-*`):
-- Functions (`FUNC-*`):
-- Quality viewpoints (`QV-*`):
-- Test designs and cases (`TD-*` / `TC-*`):
+## 変更の流れ
 
-## Verification
+```mermaid
+flowchart LR
+    A["入力・操作"] --> B["変更する処理"] --> C["結果"]
+```
 
-- Execution records (`TR-*`):
-- Checks and outcomes:
-- Evidence / CI artifacts:
-- Not-run checks and reasons:
+## 変更内容
 
-## Specification and risk
+| 対象 | 変更内容 | 状態・補足 |
+| --- | --- | --- |
+|  |  |  |
 
-- Updated specifications:
-- Coverage gaps:
-- Risks:
-- Open questions:
+## トレーサビリティ
 
-## Review outcome
+| 種別 | ID / リンク | 関連・説明 |
+| --- | --- | --- |
+| PR / 関連 Issue |  |  |
+| 変更分析 | `CR-*` |  |
+| 要件 / 機能 | `REQ-*` / `FUNC-*` |  |
+| 品質観点 | `QV-*` |  |
+| テスト設計 / ケース | `TD-*` / `TC-*` |  |
+| 実行結果 | `TR-*` |  |
 
-- Reviewer:
-- Decision / follow-up:
+## 検証結果
 
-## AI contribution
+| コマンド / 確認 | 状態（成功 / 失敗 / 未実行） | 証跡・説明 |
+| --- | --- | --- |
+|  |  |  |
 
-- AI assistant:
-- Generated/changed files and work:
+| 実行記録 / 証跡 | 内容 |
+| --- | --- |
+| 実行記録 (`TR-*`) |  |
+| 未実行の確認と理由 |  |
+| CI 証跡（ログ、画像、Trace、レポート） |  |
+
+## 仕様・リスク
+
+| 仕様・リスク・未決定事項 | 影響 / 状態 |
+| --- | --- |
+| 更新した仕様書 |  |
+| 網羅性の不足 |  |
+| リスク |  |
+| 未決定事項 |  |
+
+## 用語
+
+| 専門用語 | 短い説明 |
+| --- | --- |
+|  |  |
+
+## レビューのポイント
+
+| 判断事項 | 影響 | レビューで必要な判断 |
+| --- | --- | --- |
+| 承認可否 |  | 承認 / 差し戻し |
+| 未決定事項 |  |  |
+
+- 人間のレビューと承認を必須とする。AI はマージしない。
+- 状態表示: `✅ 成功` / `❌ 失敗` / `⚠️ 注意` / `❓ 未決定` / `🔍 要レビュー`。
+- 絵文字や平易な表現で失敗・未実行・証跡不足を曖昧にしない。
+
+## AI による変更
+
+- AI アシスタント:
+- 生成・変更したファイルと作業:
+
+<!-- 専門用語は本文で初めて使う場所に短い説明を添える。 -->

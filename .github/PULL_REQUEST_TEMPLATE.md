@@ -1,40 +1,75 @@
-## Summary
+## 変更概要
 
-<!-- What changed and why? Link the Issue. -->
+<!-- 日本語で2〜3文。冒頭で「このPRで何が変わるか」を非専門家にも分かる平易な表現で説明してください。 -->
 
-## Traceability
+このPRでは、<利用者に見える変更>を行います。これにより、<解決する問題・目的>が実現します。
 
-- Issue:
-- Change analysis (`CR-*`):
-- Requirements (`REQ-*`):
-- Functions (`FUNC-*`):
-- Quality viewpoints (`QV-*`):
-- Test designs/cases (`TD-*` / `TC-*`):
-- Execution records (`TR-*`):
+## 変更の流れ
 
-## Specification and impact
+<!-- Mermaid flowchart または sequenceDiagram で、変更前後の流れを示してください。 -->
 
-- [ ] Related specifications updated when behavior or interfaces changed
-- [ ] No undocumented behavior or unresolved assumptions introduced
-- Impacted areas and risks:
+```mermaid
+flowchart LR
+    A["入力・操作"] --> B["変更する処理"] --> C["結果"]
+```
 
-## Verification
+## 変更内容
 
-| Command / check | Result (pass, fail, or not run) | Evidence / notes |
+| 対象 | 変更内容 | 状態・補足 |
 | --- | --- | --- |
 |  |  |  |
 
-- Test execution records (`TR-*`):
-- Not-run checks and reason:
-- CI artifacts (logs, screenshots, traces, reports):
+## トレーサビリティ
 
-## Review
+| 種別 | ID / リンク | 関連・説明 |
+| --- | --- | --- |
+| 改修要件 |  |  |
+| 変更分析 | `CR-*` |  |
+| 要件 / 機能 | `REQ-*` / `FUNC-*` |  |
+| 品質観点 | `QV-*` |  |
+| テスト設計 / ケース | `TD-*` / `TC-*` |  |
+| 実行結果 | `TR-*` |  |
 
-- [ ] Failures are reported; no tests were removed or skipped to hide failures
-- [ ] Human review is required before merge
-- Remaining questions:
+## 仕様・影響
 
-## AI contribution
+- [ ] 動作やインターフェースを変更した場合、関連仕様書を更新した
+- [ ] 未記載の動作を推測で追加していない（未決定事項は明記した）
 
-- AI assistant: Copilot SDK in VS Code
-- Generated/changed: [Describe AI-generated or AI-modified files and work here.]
+| 影響範囲 | 変更・リスク | 状態 |
+| --- | --- | --- |
+|  |  |  |
+
+## 検証結果
+
+| コマンド / 確認 | 状態（成功 / 失敗 / 未実行） | 証跡・説明 |
+| --- | --- | --- |
+|  |  |  |
+
+<!-- 状態表示: ✅ 成功 / ❌ 失敗 / ⚠️ 注意 / ❓ 未決定 / 🔍 要レビュー。「未実行」は未実行と明記し、成功・失敗と混同しないでください。失敗を絵文字や平易な表現で曖昧にしないでください。 -->
+
+| 実行記録 / 証跡 | 内容 |
+| --- | --- |
+| テスト実行記録 (`TR-*`) |  |
+| 未実行の確認と理由 |  |
+| CI 証跡（ログ、画像、Trace、レポート） |  |
+
+## 用語
+
+| 用語 | 短い説明 |
+| --- | --- |
+|  |  |
+
+## レビューのポイント
+
+- [ ] 承認可否を人間のレビューで判断する（AI はマージしない）
+- [ ] 失敗を報告し、失敗を隠すためのテスト削除・スキップ・期待値変更をしていない
+
+| 判断・未決定事項 | 影響 | レビューで必要な判断 |
+| --- | --- | --- |
+| この変更を承認してよいか |  | 承認 / 差し戻し |
+| 未決定事項 |  |  |
+
+## AI による変更
+
+- AI アシスタント: Copilot SDK in VS Code
+- 生成・変更した成果物: [AI が生成・変更したファイルと作業を記載]

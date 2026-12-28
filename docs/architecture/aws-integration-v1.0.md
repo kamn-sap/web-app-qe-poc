@@ -1,6 +1,7 @@
 # AWS 連携仕様 v1.0
 
 - Version: 1.0
+- Revision: CR-002
 - Status: Draft（DynamoDB Local と AWS Emulator の S3/SQS 接続を検証済み）
 - 要件: REQ-005〜REQ-009
 - 機能: FUNC-009、FUNC-010
@@ -8,6 +9,13 @@
 - DB 設計: [database-design-v1.0.md](./database-design-v1.0.md)
 - API: [api-specification-v1.0.yaml](./api-specification-v1.0.yaml)
 - Test design: [TD-002](../test-design/v1.0-test-design.md)、[TD-003](../test-design/aws-emulator-f009-f010-test-design.md)
+- CR-002 analysis/design: [CR-002](../requirements/change-analysis-cr-002.md)、[TD-006](../test-design/cr-002-test-design.md)
+
+## 改訂履歴
+
+| Revision | Date | Change |
+| --- | --- | --- |
+| CR-002 | 2026-12-28 | S3 新規添付の上限を5 MiBとし、multipart Content-Type を指定4種に制限。 |
 
 ## サービスと論理リソース
 
@@ -34,10 +42,11 @@ AWS Emulator のリソースは memory 上に保持され、process 停止で消
 
 ### F009 添付
 
-1. API はログイン利用者のタスク所有権と10 MiB上限を検証する。
-2. S3 互換ストレージへの upload/download/delete を行い、DynamoDB にメタデータを保持する。
+1. API はログイン利用者のタスク所有権、新規アップロードの5 MiB上限、multipart part の申告 Content-Type が `image/png`、`image/jpeg`、`application/pdf`、`text/plain` のいずれかであることを検証する。検証エラーは `400` とし、S3 への upload と DynamoDB metadata 登録を行わない。
+2. 検証後に S3 互換ストレージへ upload し、DynamoDB にメタデータを保持する。download/delete は所有権を検証して既存 object/metadata を扱う。
 3. 未構成・障害は `503` で明示し、成功形の metadata/URL を返さない。
 4. S3 object 操作と DynamoDB metadata 操作の間で部分失敗した場合の補償順序・孤立 object 回収方針は未決定。
+5. ファイル内容のシグネチャ検証は行わない。Content-Type 偽装検証の範囲と、既存の5 MiB超/非許可 Content-Type 添付の将来の扱いは未決定。現変更では既存 object/metadata を変更せず、新規 upload の検証を既存 download/delete に遡及適用しない。
 
 ### F010 イベント
 
@@ -64,6 +73,7 @@ AWS Emulator のリソースは memory 上に保持され、process 停止で消
 ## 検証状態と未決定事項
 
 - F009/F010 の S3/SQS 実連携は [TD-003](../test-design/aws-emulator-f009-f010-test-design.md) / [TR-003](../operations/aws-emulator-f009-f010-test-results.md) に記録する。正常系、Emulator 停止時の外部挙動、Compose 初期化を確認済み。
+- CR-002 の新規添付サイズ・Content-Type 検証は [TD-006](../test-design/cr-002-test-design.md) / [TR-006](../operations/cr-002-test-results.md) に記録する。既存添付の将来方針とシグネチャ検証の要否は未決定。
 - 将来の再現性向上に向けた AWS Emulator package の exact release 固定方法。現状は公式 Docker guide の `LTS/latest` に準拠。
 - S3 と DynamoDB metadata の部分失敗補償/孤立 object 回収基準。
 - SQS の retry/DLQ/visibility timeout/idempotency、送信受理後に応答が失われた場合の重複/部分成功保証。

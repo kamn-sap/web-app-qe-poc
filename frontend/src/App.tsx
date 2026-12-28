@@ -14,6 +14,13 @@ interface User {
 }
 
 const codePointLength = (value: string) => Array.from(value.trim()).length;
+const maxAttachmentSize = 5 * 1024 * 1024;
+const allowedAttachmentContentTypes = new Set([
+  "image/png",
+  "image/jpeg",
+  "application/pdf",
+  "text/plain",
+]);
 
 const messageFor = (error: unknown): string =>
   error instanceof Error ? error.message : "予期しないエラーが発生しました。";
@@ -227,8 +234,12 @@ function App() {
   const handleAttachment = async (taskId: string, file?: File) => {
     if (!file) return;
     setError("");
-    if (file.size > 10 * 1024 * 1024) {
-      setError("添付ファイルは10 MiB以下にしてください。");
+    if (file.size > maxAttachmentSize) {
+      setError("添付ファイルは5 MiB以下にしてください。");
+      return;
+    }
+    if (!allowedAttachmentContentTypes.has(file.type)) {
+      setError("PNG、JPEG、PDF、テキストファイルのみ添付できます。");
       return;
     }
     const body = new FormData();
@@ -446,9 +457,10 @@ function App() {
                         </div>
                       ))}
                       <label className="file-picker">
-                        ファイルを追加 (10 MiB以下)
+                        ファイルを追加 (5 MiB以下、PNG/JPEG/PDF/テキスト)
                         <input
                           type="file"
+                          accept="image/png,image/jpeg,application/pdf,text/plain"
                           onChange={(event) => {
                             void handleAttachment(task.taskId, event.target.files?.[0]);
                             event.currentTarget.value = "";
