@@ -5,6 +5,7 @@ services:
       dockerfile: tests/e2e/Dockerfile
     environment:
       E2E_BASE_URL: http://localhost:5173
+      E2E_VIDEO: ${E2E_VIDEO:-off}
       SEED_USERNAME: ${SEED_USERNAME:-demo}
       SEED_PASSWORD: ${SEED_PASSWORD:-demo-password}
       SEED_USER_ID: ${SEED_USER_ID:-demo-user}

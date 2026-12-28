@@ -11,6 +11,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      E2E_VIDEO: "on"
 
     steps:
       - name: Check out repository
@@ -41,7 +43,11 @@ jobs:
         run: docker compose run --rm backend npm test
 
       - name: API smoke
-        run: docker compose exec -T backend npm run smoke:api
+        run: |
+          mkdir -p tests/e2e/artifacts
+          set -o pipefail
+          docker compose exec -T backend npm run smoke:api 2>&1 \
+            | tee tests/e2e/artifacts/api-smoke.log
 
       - name: Build Playwright container
         run: docker compose -f compose.yaml -f tests/e2e/compose.e2e.yaml build e2e
@@ -61,13 +67,33 @@ jobs:
             > tests/e2e/artifacts/container-logs.txt
 
       - name: Upload E2E evidence and reports
-        if: always()
+        if: always() && env.E2E_VIDEO != 'on'
         uses: actions/upload-artifact@v4
         with:
           name: e2e-evidence-${{ github.run_id }}-${{ github.run_attempt }}
           path: tests/e2e/artifacts/
           if-no-files-found: warn
           retention-days: 14
+
+      - name: Upload E2E reports (video mode)
+        if: always() && env.E2E_VIDEO == 'on'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            tests/e2e/artifacts/
+            !tests/e2e/artifacts/test-results/**/*.webm
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload E2E videos
+        if: always() && env.E2E_VIDEO == 'on'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-videos-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tests/e2e/artifacts/test-results/**/*.webm
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Stop Compose environment
         if: always()

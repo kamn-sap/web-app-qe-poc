@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 const baseURL = process.env.E2E_BASE_URL ?? "http://127.0.0.1:5173";
+const video = process.env.E2E_VIDEO === "on" ? "on" : "retain-on-failure";
 
 export default defineConfig({
   testDir: "./specs",
@@ -20,7 +21,7 @@ export default defineConfig({
   use: {
     baseURL,
     screenshot: "only-on-failure",
-    video: "retain-on-failure",
+    video,
     trace: "retain-on-failure",
   },
 });
