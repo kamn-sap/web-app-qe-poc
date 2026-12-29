@@ -1,129 +1,129 @@
-# Test design
+# テスト設計
 
-- Design ID: `TD-005`
-- Change request: `CR-001`
-- Status: Draft
-- Baseline: `v1.0.0`
-- Related requirements: `REQ-003`, `REQ-004`, `REQ-010`
-- Related functions: `FUNC-003`, `FUNC-004`, `FUNC-005`, `FUNC-007`, `FUNC-008`, `FUNC-011`
-- Quality viewpoints: `QV-001`, `QV-002`, `QV-012`, `QV-021`, `QV-022`, `QV-029`, `QV-031`
-- Change analysis: [CR-001](../requirements/change-analysis-cr-001.md)
-- Specifications: [requirements](../requirements/requirements-v1.0.md), [functional specifications](../specifications/functional-specifications-v1.0.md), [API](../architecture/api-specification-v1.0.yaml), [database design](../architecture/database-design-v1.0.md)
+- 設計 ID: `TD-005`
+- 変更要求: `CR-001`
+- 状態: 草案
+- 基準: `v1.0.0`
+- 関連要件: `REQ-003`, `REQ-004`, `REQ-010`
+- 関連機能: `FUNC-003`, `FUNC-004`, `FUNC-005`, `FUNC-007`, `FUNC-008`, `FUNC-011`
+- 品質観点: `QV-001`, `QV-002`, `QV-012`, `QV-021`, `QV-022`, `QV-029`, `QV-031`
+- 変更分析: [CR-001](../requirements/change-analysis-cr-001.md)
+- 仕様: [要件](../requirements/requirements-v1.0.md)、[機能仕様](../specifications/functional-specifications-v1.0.md)、[API](../architecture/api-specification-v1.0.yaml)、[データベース設計](../architecture/database-design-v1.0.md)
 
-## Scope and strategy
+## 範囲と方針
 
-- Quality viewpoint rationale:
-  - `QV-001`: E2E verifies all requested priority workflows are available from the UI.
-  - `QV-002`: API and E2E assert returned, persisted, and filtered values against the approved enum/default contract.
-  - `QV-012`: UI selection prevents free-form priority entry; API invalid-value cases verify rejected input does not mutate tasks.
-  - `QV-021`: unauthenticated and cross-owner list behavior is checked for the new query parameter.
-  - `QV-022`: valid persistence, rejected updates, and legacy-item compatibility protect task data integrity.
-  - `QV-029`: change analysis, specification, design, test IDs, and execution record remain cross-linked for review.
-  - `QV-031`: legacy fixtures and bounded E2E assertions make the behavior reproducible and observable.
+- 品質観点の根拠:
+  - `QV-001`: E2E で、依頼された優先度の操作がすべて UI から利用できることを確認する。
+  - `QV-002`: API と E2E で、応答値、保存値、絞り込み結果が承認済みの列挙値・既定値の契約に一致することを確認する。
+  - `QV-012`: UI では優先度を自由入力させず、API では不正値を拒否してタスクを変更しないことを確認する。
+  - `QV-021`: 新しいクエリパラメーターについて、未認証時と他ユーザー所有データへのアクセスを確認する。
+  - `QV-022`: 正しい値の保存、不正な更新の拒否、旧形式データとの互換性により、タスクデータの完全性を保護する。
+  - `QV-029`: 変更分析、仕様、設計、テスト ID、実行記録を相互にリンクし、レビュー時に追跡できるようにする。
+  - `QV-031`: 旧形式の fixture と期限を設けた E2E 検証により、動作を再現・観測できるようにする。
 
-- In scope: default and explicit priority on create, editing and validation, visible priority, single-value priority filtering, legacy-item compatibility, owner authorization, and AND composition with existing text search.
-- Out of scope: multi-select filtering, priority-based ordering, performance thresholds, and changing or aliasing the existing `search` query parameter.
-- Test layers:
-  - Backend Vitest/API tests for input validation, response and persistence behavior, filtering, legacy records, and authorization.
-  - Playwright E2E for task create/edit/display and priority filtering.
-  - Existing E2E `TC-018`–`TC-026` and backend tests remain the regression suite.
-- Environment and test-data isolation: use existing Docker Compose DynamoDB Local / AWS Emulator test environment, authenticated test agent, unique task IDs, and direct insertion of a legacy-shaped item without the new attribute. Remove each created item in `finally` cleanup.
-- Evidence to collect: exact Vitest/Playwright results, typecheck/build results, test artifacts, CI run URL, and tested commit SHA in `TR-005`.
+- 対象範囲: 作成時の既定・明示的な優先度、編集と入力検証、優先度の表示、単一値による優先度絞り込み、旧形式データとの互換性、所有者認可、既存のテキスト検索との AND 条件。
+- 対象外: 複数値による絞り込み、優先度順の並べ替え、性能しきい値、既存の `search` クエリパラメーターの変更・別名追加。
+- テスト層:
+  - 入力検証、応答・保存動作、絞り込み、旧形式データ、認可を対象にした Backend Vitest/API テスト。
+  - タスクの作成・編集・表示と優先度絞り込みを対象にした Playwright E2E。
+  - 既存の E2E `TC-018`–`TC-026` と backend テストを回帰テストとして実行する。
+- 環境とテストデータの分離: 既存の Docker Compose の DynamoDB Local / AWS Emulator テスト環境、認証済みテストユーザー、一意なタスク ID を使う。新属性を持たない旧形式アイテムを直接挿入し、作成した各アイテムは `finally` のクリーンアップで削除する。
+- 収集する証跡: Vitest/Playwright の正確な結果、typecheck/build の結果、テスト成果物、CI 実行 URL、検証した commit SHA を `TR-005` に記録する。
 
-## Test conditions
+## テスト条件
 
-| Condition | Requirement (`REQ-*`) | Quality viewpoint (`QV-*`) | Risk / rationale |
+| 条件 | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | リスク / 根拠 |
 | --- | --- | --- | --- |
-| Create with no priority and with each supported value; verify returned and persisted state | `REQ-010` | `QV-001`, `QV-002`, `QV-022` | Ensures the default and explicit values are consistent across API and storage. |
-| Update priority to each supported value and reject invalid create/update values without changing saved priority | `REQ-004`, `REQ-010` | `QV-002`, `QV-022` | Prevents invalid state and verifies create/edit use the same enum. |
-| Read/list/filter a legacy task with no stored priority as `medium` | `REQ-010` | `QV-002`, `QV-022`, `QV-031` | Protects existing DynamoDB data without requiring a bulk migration. |
-| Filter by each individual priority, omit it, and combine it with text search | `REQ-003`, `REQ-010` | `QV-001`, `QV-002` | Verifies exact matches, AND composition, and unchanged unfiltered list behavior. |
-| Apply priority filtering while unauthenticated or under another owner | `REQ-002`, `REQ-010` | `QV-021`, `QV-022` | Ensures the new query parameter cannot bypass authentication or partition ownership. |
-| Select, edit, display, and filter priorities through the browser | `REQ-010` | `QV-001`, `QV-002`, `QV-012` | Validates user-visible priority workflow. |
-| Run established authentication, CRUD, search, validation, owner, attachment, and event tests | `REQ-001`–`REQ-009` | `QV-001`, `QV-002`, `QV-021`, `QV-022`, `QV-031` | Guards existing behavior; explicit E2E regression remains `TC-018`–`TC-026`. |
+| 優先度を指定しない場合と各対応値で作成し、応答値と保存状態を確認する | `REQ-010` | `QV-001`, `QV-002`, `QV-022` | API と保存先で既定値・明示値が一致することを確認する。 |
+| 各対応値への優先度更新と、不正な作成・更新値の拒否、および保存済み優先度が変わらないこと | `REQ-004`, `REQ-010` | `QV-002`, `QV-022` | 不正状態を防ぎ、作成と編集で同じ列挙値を使うことを確認する。 |
+| 保存された優先度がない旧形式タスクを `medium` として読み取り・一覧表示・絞り込みする | `REQ-010` | `QV-002`, `QV-022`, `QV-031` | 一括移行を必要とせず既存の DynamoDB データを保護する。 |
+| 優先度ごとの絞り込み、未指定時の動作、テキスト検索との組み合わせ | `REQ-003`, `REQ-010` | `QV-001`, `QV-002` | 一致条件、AND 条件、未絞り込み一覧の従来動作を確認する。 |
+| 未認証または別所有者の状態で優先度絞り込みを行う | `REQ-002`, `REQ-010` | `QV-021`, `QV-022` | 新しいクエリパラメーターで認証やパーティション所有権を迂回できないことを確認する。 |
+| ブラウザーから優先度を選択・編集・表示・絞り込みする | `REQ-010` | `QV-001`, `QV-002`, `QV-012` | ユーザーから見える優先度の操作を検証する。 |
+| 既存の認証、CRUD、検索、入力検証、所有者、添付、イベントのテストを実行する | `REQ-001`–`REQ-009` | `QV-001`, `QV-002`, `QV-021`, `QV-022`, `QV-031` | 既存動作を保護する。明示的な E2E 回帰範囲は `TC-018`–`TC-026` とする。 |
 
-## Test cases
+## テストケース
 
-| Test ID | Design (`TD-*`) | Requirement (`REQ-*`) | Quality viewpoint (`QV-*`) | Layer | Priority |
+| テスト ID | 設計 (`TD-*`) | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | 層 | 優先度 |
 | --- | --- | --- | --- | --- | --- |
-| `TC-027` | `TD-005` | `REQ-010` | `QV-001`, `QV-002`, `QV-022` | API/Vitest | High |
-| `TC-028` | `TD-005` | `REQ-004`, `REQ-010` | `QV-002`, `QV-022` | API/Vitest | High |
-| `TC-029` | `TD-005` | `REQ-010` | `QV-002`, `QV-022`, `QV-031` | API/Vitest | High |
-| `TC-030` | `TD-005` | `REQ-003`, `REQ-010` | `QV-001`, `QV-002` | API/Vitest | High |
-| `TC-031` | `TD-005` | `REQ-002`, `REQ-010` | `QV-021`, `QV-022` | API/Vitest | High |
-| `TC-032` | `TD-005` | `REQ-010` | `QV-001`, `QV-002`, `QV-012` | E2E/Playwright | High |
+| `TC-027` | `TD-005` | `REQ-010` | `QV-001`, `QV-002`, `QV-022` | API/Vitest | 高 |
+| `TC-028` | `TD-005` | `REQ-004`, `REQ-010` | `QV-002`, `QV-022` | API/Vitest | 高 |
+| `TC-029` | `TD-005` | `REQ-010` | `QV-002`, `QV-022`, `QV-031` | API/Vitest | 高 |
+| `TC-030` | `TD-005` | `REQ-003`, `REQ-010` | `QV-001`, `QV-002` | API/Vitest | 高 |
+| `TC-031` | `TD-005` | `REQ-002`, `REQ-010` | `QV-021`, `QV-022` | API/Vitest | 高 |
+| `TC-032` | `TD-005` | `REQ-010` | `QV-001`, `QV-002`, `QV-012` | E2E/Playwright | 高 |
 
-### `TC-027` — Create default and explicit priority
+### `TC-027` — 既定値・明示値での優先度付き作成
 
-- Preconditions and data: Authenticated API agent; unique task title.
-- Steps:
-  1. Create a task without a `priority` field.
-  2. Create tasks with `high`, `medium`, and `low`.
-  3. Read each created task and inspect its stored DynamoDB item.
-- Expected result (derived from CR-001 acceptance criteria): The omitted priority is returned and stored as `medium`; every valid explicit value is returned and persisted unchanged.
-- Cleanup: Delete created DynamoDB items.
-- Evidence: API responses and saved item values.
+- 前提条件とデータ: 認証済み API ユーザー、一意なタスク名。
+- 手順:
+  1. `priority` フィールドを指定せずにタスクを作成する。
+  2. `high`、`medium`、`low` を指定してタスクを作成する。
+  3. 作成した各タスクを読み込み、保存済みの DynamoDB アイテムを確認する。
+- 期待結果 (CR-001 の受入基準に基づく): 優先度を省略すると `medium` が応答され保存される。有効な明示値はすべてそのまま応答・保存される。
+- クリーンアップ: 作成した DynamoDB アイテムを削除する。
+- 証跡: API 応答と保存済みアイテムの値。
 
-### `TC-028` — Update priority and reject invalid values
+### `TC-028` — 優先度の更新と不正値の拒否
 
-- Preconditions and data: Authenticated API agent; an owned task created with a known priority.
-- Steps:
-  1. PATCH the task with each supported value and read it back.
-  2. Attempt create and PATCH requests with an unsupported string, a number, and `null`.
-  3. Read the task after each rejected PATCH.
-- Expected result (derived from CR-001 acceptance criteria): Supported values persist. Invalid values return `400`; rejected values are not stored and the last valid priority remains unchanged.
-- Cleanup: Delete created task items.
-- Evidence: HTTP statuses, error body, and final task state.
+- 前提条件とデータ: 認証済み API ユーザー、既知の優先度で作成した所有タスク。
+- 手順:
+  1. 対応値を指定してタスクを PATCH し、再度読み込む。
+  2. 未対応の文字列、数値、`null` を指定した作成要求と PATCH 要求を送る。
+  3. PATCH が拒否されるたびにタスクを読み込む。
+- 期待結果 (CR-001 の受入基準に基づく): 対応値は保存される。不正値は `400` を返し、保存されず、最後に保存された有効な優先度は変わらない。
+- クリーンアップ: 作成したタスクアイテムを削除する。
+- 証跡: HTTP status、エラーボディ、最終的なタスク状態。
 
-### `TC-029` — Legacy item defaults to medium
+### `TC-029` — 旧形式アイテムの優先度既定値
 
-- Preconditions and data: Authenticated API agent; a valid DynamoDB task item deliberately written without a `priority` attribute.
-- Steps:
-  1. Read the task directly and through the task list.
-  2. Request the task list filtered to `medium`, then to `high`.
-  3. PATCH a non-priority field and read the task again.
-- Expected result (derived from CR-001 acceptance criteria and the documented no-bulk-migration policy): Reads and list responses expose the legacy task as `medium`; the `medium` filter includes it and `high` excludes it. A non-priority edit succeeds and the task remains effectively `medium`; a missing attribute does not make the item unreadable.
-- Cleanup: Delete the legacy-shaped item.
-- Evidence: API responses and DynamoDB item before/after, showing no global backfill was needed.
+- 前提条件とデータ: 認証済み API ユーザー、`priority` 属性を意図的に省いた有効な DynamoDB タスクアイテム。
+- 手順:
+  1. タスクを直接読み込み、タスク一覧からも取得する。
+  2. タスク一覧をまず `medium`、次に `high` で絞り込む。
+  3. 優先度以外のフィールドを PATCH し、タスクを再度読み込む。
+- 期待結果 (CR-001 の受入基準と文書化済みの一括移行を行わない方針に基づく): 読み取りと一覧応答では旧形式タスクの優先度が `medium` として示される。`medium` 絞り込みには含まれ、`high` には含まれない。優先度以外の編集は成功し、実効値は `medium` のままとなる。属性がなくてもアイテムを読み取れる。
+- クリーンアップ: 旧形式アイテムを削除する。
+- 証跡: API 応答と DynamoDB アイテムの変更前後。一括バックフィルが不要だったことを示す。
 
-### `TC-030` — Priority list filtering
+### `TC-030` — 優先度による一覧絞り込み
 
-- Preconditions and data: Authenticated API agent; one task per supported priority and one legacy task without a priority attribute.
-- Steps:
-  1. Request `/api/tasks?priority=high`, `medium`, and `low`.
-  2. Request `/api/tasks` without a priority parameter.
-  3. Request `/api/tasks?search=<unique title fragment>&priority=<matching priority>` and repeat with a non-matching priority.
-- Expected result (derived from CR-001 acceptance criteria): Each filtered result contains only owned tasks with the matching effective priority; the medium result includes the legacy task. Omitting the filter returns tasks of all priorities. When both filters are supplied, only tasks satisfying both are returned. No ordering assertion is made.
-- Cleanup: Delete all created items.
-- Evidence: Returned task IDs and effective priorities.
+- 前提条件とデータ: 認証済み API ユーザー、各対応優先度のタスク各 1 件、および優先度属性のない旧形式タスク。
+- 手順:
+  1. `/api/tasks?priority=high`、`medium`、`low` を要求する。
+  2. 優先度パラメーターを付けずに `/api/tasks` を要求する。
+  3. `/api/tasks?search=<unique title fragment>&priority=<matching priority>` を要求し、一致しない優先度でも繰り返す。
+- 期待結果 (CR-001 の受入基準に基づく): 各絞り込み結果には、一致する実効優先度を持つ所有タスクのみが含まれる。`medium` の結果には旧形式タスクも含まれる。絞り込みを省略すると全優先度のタスクが返る。両方の条件を指定した場合は両方を満たすタスクだけが返る。並び順は検証しない。
+- クリーンアップ: 作成した全アイテムを削除する。
+- 証跡: 返されたタスク ID と実効優先度。
 
-### `TC-031` — Priority filter authentication and ownership
+### `TC-031` — 優先度絞り込みの認証・所有者確認
 
-- Preconditions and data: One task owned by the authenticated test principal and one task under a distinct owner partition.
-- Steps:
-  1. Request a filtered list without authentication.
-  2. Request each priority-filtered list as the authenticated owner.
-  3. Attempt to access the other owner's task through the existing task API.
-- Expected result (derived from the existing owner-scoping contract and CR-001): Unauthenticated requests return `401`; filtered results include only matching tasks in the authenticated user's partition; the other owner's task is not returned or made accessible.
-- Cleanup: Delete both test items directly.
-- Evidence: HTTP status and returned task IDs.
+- 前提条件とデータ: 認証済みテストユーザーが所有するタスク 1 件と、別の所有者パーティションに属するタスク 1 件。
+- 手順:
+  1. 認証なしで絞り込み一覧を要求する。
+  2. 認証済み所有者として各優先度の絞り込み一覧を要求する。
+  3. 既存のタスク API を通じて他の所有者のタスクへのアクセスを試みる。
+- 期待結果 (既存の所有者スコープ契約と CR-001 に基づく): 未認証要求は `401` を返す。絞り込み結果には認証ユーザーのパーティションに属する一致タスクのみが含まれ、他の所有者のタスクは返却もアクセスもできない。
+- クリーンアップ: 2 件のテストアイテムを直接削除する。
+- 証跡: HTTP status と返されたタスク ID。
 
-### `TC-032` — Browser priority workflow
+### `TC-032` — ブラウザーでの優先度操作
 
-- Preconditions and data: Authenticated browser session; unique run marker; task list page.
-- Steps:
-  1. Create a task using the default priority and another using each explicit priority.
-  2. Verify each task displays its selected/effective priority.
-  3. Edit one task to a different priority and verify its displayed value changes.
-  4. Enter a text search and select a priority; change the priority without clearing the text search.
-  5. Filter by each priority and clear the priority filter.
-- Expected result (derived from CR-001 acceptance criteria): Create defaults to `medium`; selection and edit persist; list displays the effective priority; each one-value filter shows only the selected priority; text search and priority filtering remain independently selectable and show their intersection; clearing the priority filter restores the text-search-only results.
-- Cleanup: Delete test tasks via the authenticated API.
-- Evidence: Playwright assertions and failure artifacts.
+- 前提条件とデータ: 認証済みブラウザーセッション、一意な実行識別子、タスク一覧ページ。
+- 手順:
+  1. 既定の優先度を使ってタスクを作成し、各優先度を明示して別のタスクを作成する。
+  2. 各タスクに選択値または実効優先度が表示されることを確認する。
+  3. 1 件の優先度を別の値に編集し、表示値が変わることを確認する。
+  4. テキスト検索を入力して優先度を選択し、テキスト検索を消去せずに優先度を変更する。
+  5. 各優先度で絞り込み、優先度フィルターを解除する。
+- 期待結果 (CR-001 の受入基準に基づく): 作成時の既定値は `medium`。選択・編集結果は保存され、一覧には実効優先度が表示される。各単一値の絞り込みでは選択した優先度のみが表示される。テキスト検索と優先度絞り込みは個別に選択でき、両方の条件に一致する結果が表示される。優先度絞り込みを解除するとテキスト検索のみの結果に戻る。
+- クリーンアップ: 認証済み API 経由でテストタスクを削除する。
+- 証跡: Playwright の assertion と失敗時の成果物。
 
-## Coverage and gaps
+## カバレッジと不足
 
-- Covered concerns: normal values, default, invalid enum values and types, persistence, legacy missing-field behavior, single-priority filtering, authentication/authorization, UI workflow, and regression.
-- Existing regression cases: run all backend Vitest tests and E2E `TC-018`–`TC-026`; in particular `TC-021` CRUD, `TC-022` search, `TC-023` input boundaries, `TC-024` owner authorization, and `TC-026` event status.
-- Uncovered concerns and rationale: Multi-select semantics and priority-based ordering are explicitly out of scope per requester decisions recorded in [CR-001](../requirements/change-analysis-cr-001.md).
-- Failure/recovery: A DynamoDB dependency outage is not priority-specific; existing dependency tests remain in regression. No new recovery guarantee is specified.
+- 対象に含む品質上の懸念: 正常値、既定値、不正な列挙値・型、保存、旧形式の属性欠落時の動作、単一優先度での絞り込み、認証・認可、UI 操作、回帰。
+- 既存の回帰ケース: backend の全 Vitest テストと E2E `TC-018`–`TC-026` を実行する。特に `TC-021` CRUD、`TC-022` 検索、`TC-023` 入力境界、`TC-024` 所有者認可、`TC-026` イベント状態を対象とする。
+- 対象外とする懸念と根拠: 複数値の絞り込みと優先度順の並べ替えは、[CR-001](../requirements/change-analysis-cr-001.md) に記録された依頼者の判断により対象外。
+- 障害・回復: DynamoDB 依存先の停止は優先度固有ではないため、既存の依存先テストを回帰に含める。新たな回復保証は定義しない。

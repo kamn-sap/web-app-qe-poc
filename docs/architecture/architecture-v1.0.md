@@ -1,8 +1,8 @@
 # アーキテクチャ仕様 v1.0
 
-- Version: 1.0
-- Revision: CR-003
-- Status: Draft（人間レビュー・承認前）
+- バージョン: 1.0
+- 改訂: CR-003
+- 状態: 下書き（人間レビュー・承認前）
 - 要件: [REQ-001〜REQ-010](../requirements/requirements-v1.0.md)
 - 機能: [FUNC-001〜FUNC-011](../specifications/functional-specifications-v1.0.md)
 - API: [OpenAPI](./api-specification-v1.0.yaml)
@@ -14,36 +14,36 @@
 
 ## 改訂履歴
 
-| Revision | Date | Change |
+| 改訂 | 日付 | 変更内容 |
 | --- | --- | --- |
-| CR-001 | 2026-12-28 | Frontend/API task priority responsibilities and traceability added. |
-| CR-003 | 2026-12-29 | Worker retry/DLQ/idempotency and event-status responsibilities added. |
+| CR-001 | 2026-12-28 | フロントエンド/API のタスク優先度に関する責務とトレーサビリティを追加。 |
+| CR-003 | 2026-12-29 | ワーカーの再試行/DLQ/冪等性とイベント状態に関する責務を追加。 |
 
 ## 構成
 
 | コンポーネント | 技術・責務 | トレーサビリティ |
 | --- | --- | --- |
-| Frontend | React + TypeScript + Vite。ログイン、タスク一覧/CRUD/検索・優先度絞り込み、入力エラー、添付 UI。 | REQ-001〜REQ-005、REQ-010、FUNC-001〜FUNC-009、FUNC-011 |
-| Backend API | Node.js 26 + TypeScript + Express。認証、認可、検証、API、DynamoDB/S3/SQS 接続。 | REQ-001〜REQ-006、REQ-010 |
-| Worker | Node.js 26 + TypeScript。SQS イベントを eventId で冪等に処理し、3回までの受信、retrying/DLQ 状態を DynamoDB に記録。 | REQ-006、FUNC-010 |
+| フロントエンド | React + TypeScript + Vite。ログイン、タスク一覧/CRUD/検索・優先度絞り込み、入力エラー、添付 UI。 | REQ-001〜REQ-005、REQ-010、FUNC-001〜FUNC-009、FUNC-011 |
+| バックエンド API | Node.js 26 + TypeScript + Express。認証、認可、検証、API、DynamoDB/S3/SQS 接続。 | REQ-001〜REQ-006、REQ-010 |
+| ワーカー | Node.js 26 + TypeScript。SQS イベントを eventId で冪等に処理し、受信回数を最大3回として、retrying/DLQ 状態を DynamoDB に記録。 | REQ-006、FUNC-010 |
 | DynamoDB Local | AWS 公式ローカル版をデータ永続化に使用。 | REQ-002〜REQ-008、REQ-010 |
-| S3 互換サービス | AWS 公式 AWS Emulator。Bucket `task-attachments` は Compose initialization で作成。 | REQ-005、FUNC-009 |
-| SQS 互換サービス | AWS 公式 AWS Emulator。Queue `task-created-events` は Compose initialization で作成。 | REQ-006、FUNC-010 |
-| SQS DLQ | AWS 公式 AWS Emulator。Queue `task-created-events-dlq` は14日保持。main queue の redrive policy は maxReceiveCount=3。 | REQ-006、REQ-007、FUNC-010 |
+| S3 互換サービス | AWS 公式 AWS Emulator。Bucket `task-attachments` は Compose の初期化時に作成。 | REQ-005、FUNC-009 |
+| SQS 互換サービス | AWS 公式 AWS Emulator。Queue `task-created-events` は Compose の初期化時に作成。 | REQ-006、FUNC-010 |
+| SQS DLQ | AWS 公式 AWS Emulator。Queue `task-created-events-dlq` は14日間保持。main queue の redrive policy は maxReceiveCount=3。 | REQ-006、REQ-007、FUNC-010 |
 
 ## 通信・セキュリティ境界
 
-- Browser → Backend は同一 Compose ネットワーク上の HTTP API。Cookie は HttpOnly、SameSite=Strict とする。
+- ブラウザー → バックエンドは同一 Compose ネットワーク上の HTTP API。Cookie は HttpOnly、SameSite=Strict とする。
 - API は認証ユーザー ID をサーバー側で決定し、全データ操作に所有者条件を適用する。
 - Backend/Worker は AWS SDK v3 と AWS 互換 API を利用し、サービス endpoint を環境変数で注入する。未設定・接続失敗を成功に変換しない。
-- AWS Emulator が発行する per-run 認証情報と CA を Compose 内で渡し、SigV4 と TLS hostname verification を有効に保つ。Telemetry は無効化する。
+- AWS Emulator が実行ごとに発行する認証情報と CA を Compose 内で渡し、SigV4 と TLS のホスト名検証を有効に保つ。Telemetry は無効化する。
 - 既定の seed 資格情報と署名鍵は開発専用であることを明記し、実運用では Secret Manager 等に置換が必要（本 PoC の範囲外）。
 
 ## 実行・永続化
 
-- `compose.yaml` に `frontend`、`backend`、`worker`、`dynamodb-local`、`aws-emulator` と一回限りの `aws-emulator-init` を定義する。
+- `compose.yaml` に `frontend`、`backend`、`worker`、`dynamodb-local`、`aws-emulator` と一回限り実行する `aws-emulator-init` を定義する。
 - Backend は DynamoDB Local の準備状態を確認して必要なテーブルを作成する。
-- DynamoDB Local は `.local/dynamodb/` に保存する bind mount を使う。`npm run seed` は環境変数の seed 利用者に固定 UUID のタスク fixture を作成し、再実行時は既存データを変更しない。
+- DynamoDB Local は `.local/dynamodb/` に保存する bind mount を使う。`npm run seed` は環境変数で指定した seed 利用者に固定 UUID のタスク fixture を作成し、再実行時は既存データを変更しない。
 - Node.js は各コンテナ内で実行し、ホストへのインストールを要求しない。
 
 ## 仕様間リンク

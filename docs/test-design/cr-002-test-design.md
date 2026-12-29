@@ -1,134 +1,134 @@
-# Test design
+# テスト設計
 
-- Design ID: `TD-006`
-- Change request: `CR-002`
-- Status: Draft
-- Baseline: `v1.0.0`
-- Related requirements: `REQ-005` (unchanged ownership obligation in `REQ-002`)
-- Related functions: `FUNC-009` (regression: `FUNC-006`)
-- Quality viewpoints: `QV-002`, `QV-008`, `QV-012`, `QV-022`, `QV-029`, `QV-031`
-- Change analysis: [CR-002](../requirements/change-analysis-cr-002.md)
-- Specifications: [requirements](../requirements/requirements-v1.0.md), [functional specifications](../specifications/functional-specifications-v1.0.md), [API](../architecture/api-specification-v1.0.yaml), [AWS integration](../architecture/aws-integration-v1.0.md), [database design](../architecture/database-design-v1.0.md)
+- 設計 ID: `TD-006`
+- 変更要求: `CR-002`
+- 状態: 草案
+- 基準: `v1.0.0`
+- 関連要件: `REQ-005` (`REQ-002` の所有権要件は変更なし)
+- 関連機能: `FUNC-009` (回帰: `FUNC-006`)
+- 品質観点: `QV-002`, `QV-008`, `QV-012`, `QV-022`, `QV-029`, `QV-031`
+- 変更分析: [CR-002](../requirements/change-analysis-cr-002.md)
+- 仕様: [要件](../requirements/requirements-v1.0.md)、[機能仕様](../specifications/functional-specifications-v1.0.md)、[API](../architecture/api-specification-v1.0.yaml)、[AWS 連携](../architecture/aws-integration-v1.0.md)、[データベース設計](../architecture/database-design-v1.0.md)
 
-## Scope and strategy
+## 範囲と方針
 
-- Quality viewpoint rationale:
-  - `QV-002`: API tests compare status, attachment metadata, and persisted state with the requested size/type rules.
-  - `QV-008`: an allowed type must be stored in S3 and downloaded with matching bytes and Content-Type.
-  - `QV-012`: browser selection of an over-size or non-permitted file must give a clear error and not display it as uploaded.
-  - `QV-022`: rejected inputs must not create metadata or S3 objects.
-  - `QV-029`: the change's requirement, spec, test, and result links must make failure/impact analysis possible.
-  - `QV-031`: tests must run repeatably in the documented Compose/test environment and report exact outcomes.
-- In scope: new upload type allowlist, 5 MiB limit, exact boundary, non-permitted type rejection, no-side-effect checks, existing attachment lifecycle regression.
-- Test layers:
-  - Backend Vitest/API + real S3-compatible integration for the four allowed types, size boundary, rejected type, persistence, download, and no-side-effect behavior.
-  - Playwright E2E for the user-visible attachment workflow, allowed type, over-limit rejection, and invalid-type feedback.
-- Environment and isolation: existing Docker Compose backend, DynamoDB Local, and AWS Emulator. Create a uniquely named task per integration/E2E test, use unique attachment names, and delete each task in `finally`/test teardown. Do not delete shared volumes or unrelated fixtures.
-- Evidence to collect: exact Vitest and Playwright output, API status/body and attachment metadata, S3/metadata absence after rejection, saved reports, and tested commit SHA in `TR-006`.
+- 品質観点の根拠:
+  - `QV-002`: API テストで status、添付メタデータ、保存状態を、要求されたサイズ・種類の規則と照合する。
+  - `QV-008`: 許可された種類のファイルを S3 に保存し、同じバイト列と Content-Type でダウンロードできることを確認する。
+  - `QV-012`: サイズ超過または未許可のファイルをブラウザーから選択した場合、明確なエラーを示し、アップロード済みとして表示しないことを確認する。
+  - `QV-022`: 拒否した入力によってメタデータや S3 オブジェクトが作成されないことを確認する。
+  - `QV-029`: 変更の要件、仕様、テスト、結果のリンクを追跡可能にし、障害・影響分析を可能にする。
+  - `QV-031`: 文書化済み Compose/test 環境でテストを再現可能に実行し、正確な結果を報告する。
+- 対象範囲: 新しいアップロード許可種類、5 MiB 制限、上限境界、未許可種類の拒否、副作用がないことの確認、既存添付ライフサイクルの回帰。
+- テスト層:
+  - 許可された 4 種類、サイズ境界、未許可種類の拒否、保存、ダウンロード、副作用の有無を対象にした Backend Vitest/API と S3 互換環境での結合テスト。
+  - ユーザーから見える添付操作、許可された種類、上限超過時の拒否、不正な種類のエラー表示を対象にした Playwright E2E。
+- 環境と分離: 既存の Docker Compose backend、DynamoDB Local、AWS Emulator を使用する。結合/E2E テストごとに一意なタスク名と添付名を使い、`finally`/test teardown で各タスクを削除する。共有 volume や無関係な fixture は削除しない。
+- 収集する証跡: Vitest と Playwright の正確な出力、API status/body と添付メタデータ、拒否後に S3/メタデータが存在しないこと、保存したレポート、検証した commit SHA を `TR-006` に記録する。
 
-## Test conditions
+## テスト条件
 
-| Condition | Requirement (`REQ-*`) | Quality viewpoint (`QV-*`) | Risk / rationale |
+| 条件 | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | リスク / 根拠 |
 | --- | --- | --- | --- |
-| Upload each canonical permitted Content-Type below the limit and download its bytes | `REQ-005` | `QV-002`, `QV-008`, `QV-022` | Ensures the allowlist does not reject supported types and S3 metadata/content stay aligned. |
-| Upload a permitted type at exactly 5 MiB | `REQ-005` | `QV-002`, `QV-008` | Detects an off-by-one error at the inclusive upper bound. |
-| Upload a permitted type at 5 MiB + 1 byte | `REQ-005` | `QV-002`, `QV-022` | Ensures oversized input is rejected before S3/metadata mutation. |
-| Upload a disallowed Content-Type below the size limit | `REQ-005` | `QV-002`, `QV-022` | Ensures type validation is independently enforced and rejected files are not stored. |
-| Upload permitted and invalid files from the browser | `REQ-005` | `QV-012`, `QV-002` | Confirms accessible user feedback and prevents UI from showing a failed upload as successful. |
-| Existing attachment download/delete, owner checks, task deletion, and S3 outage | `REQ-002`, `REQ-005` | `QV-008`, `QV-019`, `QV-021`, `QV-022` | Protects current external-service, authorization, and lifecycle behavior. |
-| Existing E2E `TC-018`–`TC-032` and backend suite | `REQ-001`–`REQ-010` | `QV-002`, `QV-029`, `QV-031` | Broad regression; only attachment fixtures and expected size boundary change. |
+| 上限未満の各正式 Content-Type でアップロードし、そのバイト列をダウンロードする | `REQ-005` | `QV-002`, `QV-008`, `QV-022` | 許可リストが対応種類を誤って拒否せず、S3 のメタデータと内容が一致することを確認する。 |
+| 許可された種類をちょうど 5 MiB でアップロードする | `REQ-005` | `QV-002`, `QV-008` | 上限を含む境界での off-by-one エラーを検出する。 |
+| 許可された種類を 5 MiB + 1 byte でアップロードする | `REQ-005` | `QV-002`, `QV-022` | S3/メタデータの変更前にサイズ超過入力が拒否されることを確認する。 |
+| サイズ上限以下の未許可 Content-Type をアップロードする | `REQ-005` | `QV-002`, `QV-022` | 種類の検証が独立して適用され、拒否したファイルが保存されないことを確認する。 |
+| ブラウザーから許可ファイルと不正ファイルをアップロードする | `REQ-005` | `QV-012`, `QV-002` | 利用者に分かるフィードバックを確認し、失敗したアップロードを UI が成功扱いしないようにする。 |
+| 既存添付のダウンロード/削除、所有者確認、タスク削除、S3 停止時の動作 | `REQ-002`, `REQ-005` | `QV-008`, `QV-019`, `QV-021`, `QV-022` | 現在の外部サービス連携、認可、ライフサイクル動作を保護する。 |
+| 既存の E2E `TC-018`–`TC-032` と backend suite | `REQ-001`–`REQ-010` | `QV-002`, `QV-029`, `QV-031` | 添付 fixture と期待するサイズ上限のみを更新し、広く回帰を確認する。 |
 
-## Test cases
+## テストケース
 
-| Test ID | Design (`TD-*`) | Requirement (`REQ-*`) | Quality viewpoint (`QV-*`) | Layer | Priority |
+| テスト ID | 設計 (`TD-*`) | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | 層 | 優先度 |
 | --- | --- | --- | --- | --- | --- |
-| `TC-033` | `TD-006` | `REQ-005` | `QV-002`, `QV-008`, `QV-022` | API/Vitest + S3 integration | High |
-| `TC-034` | `TD-006` | `REQ-005` | `QV-002`, `QV-008` | API/Vitest + S3 integration | High |
-| `TC-035` | `TD-006` | `REQ-005` | `QV-002`, `QV-022` | API/Vitest | High |
-| `TC-036` | `TD-006` | `REQ-005` | `QV-002`, `QV-022` | API/Vitest | High |
-| `TC-037` | `TD-006` | `REQ-005` | `QV-012`, `QV-002` | E2E/Playwright | High |
-| `TC-038` | `TD-006` | `REQ-002`, `REQ-005` | `QV-008`, `QV-022` | API/Vitest | High |
-| `TC-039` | `TD-006` | `REQ-001`–`REQ-010` | `QV-002`, `QV-029`, `QV-031` | Backend Vitest + E2E | High |
+| `TC-033` | `TD-006` | `REQ-005` | `QV-002`, `QV-008`, `QV-022` | API/Vitest + S3 結合 | 高 |
+| `TC-034` | `TD-006` | `REQ-005` | `QV-002`, `QV-008` | API/Vitest + S3 結合 | 高 |
+| `TC-035` | `TD-006` | `REQ-005` | `QV-002`, `QV-022` | API/Vitest | 高 |
+| `TC-036` | `TD-006` | `REQ-005` | `QV-002`, `QV-022` | API/Vitest | 高 |
+| `TC-037` | `TD-006` | `REQ-005` | `QV-012`, `QV-002` | E2E/Playwright | 高 |
+| `TC-038` | `TD-006` | `REQ-002`, `REQ-005` | `QV-008`, `QV-022` | API/Vitest | 高 |
+| `TC-039` | `TD-006` | `REQ-001`–`REQ-010` | `QV-002`, `QV-029`, `QV-031` | Backend Vitest + E2E | 高 |
 
-### `TC-033` — Upload all permitted Content-Type values
+### `TC-033` — 許可された全 Content-Type のアップロード
 
-- Preconditions and data: Authenticated owner of a test task; separate small valid fixture per canonical Content-Type: `image/png`, `image/jpeg`, `application/pdf`, and `text/plain`.
-- Steps:
-  1. Upload each fixture with its corresponding canonical multipart Content-Type.
-  2. Verify each response and task metadata.
-  3. Download each attachment and compare bytes and response Content-Type.
-- Expected result (derived from `CR-002-AC-001`): Each upload returns `201`; metadata reports the submitted permitted Content-Type and actual size; download returns the same bytes and Content-Type.
-- Cleanup: Delete the task and its attachments.
-- Evidence: API status/metadata and byte comparisons.
-- Limitation: Tests check declared Content-Type. They do not prove that the bytes match the declared format; that policy remains open in CR-002.
+- 前提条件とデータ: テストタスクの認証済み所有者。正式な Content-Type ごとに小さな有効 fixture を用意する: `image/png`、`image/jpeg`、`application/pdf`、`text/plain`。
+- 手順:
+  1. 各 fixture を対応する正式な multipart Content-Type でアップロードする。
+  2. 各応答とタスクメタデータを確認する。
+  3. 各添付をダウンロードし、バイト列と応答 Content-Type を比較する。
+- 期待結果 (`CR-002-AC-001` に基づく): 各アップロードが `201` を返す。メタデータには送信した許可 Content-Type と実際のサイズが記録され、ダウンロード結果は同じバイト列と Content-Type になる。
+- クリーンアップ: タスクと添付を削除する。
+- 証跡: API status/メタデータ、バイト列の比較結果。
+- 制約: テストでは申告された Content-Type を確認する。バイト列が申告形式と一致することは検証しない。この方針は CR-002 で未決定のまま。
 
-### `TC-034` — Exact 5 MiB boundary
+### `TC-034` — 5 MiB ちょうどの境界
 
-- Preconditions and data: Authenticated owner of a test task; a 5 * 1024 * 1024 byte fixture with permitted `text/plain` Content-Type.
-- Steps:
-  1. Upload the fixture.
-  2. Verify response, metadata size, and download byte count.
-- Expected result (derived from `CR-002-AC-002`): Upload returns `201`; reported size is exactly 5,242,880 bytes and downloaded content is identical.
-- Cleanup: Delete the task and attachment.
-- Evidence: Status, stored metadata size, downloaded byte count/hash.
+- 前提条件とデータ: テストタスクの認証済み所有者、許可された `text/plain` Content-Type を持つ 5 * 1024 * 1024 byte の fixture。
+- 手順:
+  1. fixture をアップロードする。
+  2. 応答、メタデータ上のサイズ、ダウンロードしたバイト数を確認する。
+- 期待結果 (`CR-002-AC-002` に基づく): アップロードは `201` を返す。報告サイズは正確に 5,242,880 bytes で、ダウンロード内容は元データと同一。
+- クリーンアップ: タスクと添付を削除する。
+- 証跡: status、保存メタデータのサイズ、ダウンロードしたバイト数/hash。
 
-### `TC-035` — Reject 5 MiB + 1 byte
+### `TC-035` — 5 MiB + 1 byte の拒否
 
-- Preconditions and data: Authenticated owner of a test task; a 5 * 1024 * 1024 + 1 byte fixture with permitted `text/plain` Content-Type.
-- Steps:
-  1. Upload the fixture.
-  2. Read the task metadata and verify no attachment was added.
-- Expected result (derived from `CR-002-AC-003`): Upload returns `400` with a validation error; attachment metadata is unchanged and no object was uploaded to S3.
-- Cleanup: Delete the task.
-- Evidence: HTTP response, metadata before/after, S3 request spy or equivalent object absence check.
+- 前提条件とデータ: テストタスクの認証済み所有者、許可された `text/plain` Content-Type を持つ 5 * 1024 * 1024 + 1 byte の fixture。
+- 手順:
+  1. fixture をアップロードする。
+  2. タスクメタデータを読み込み、添付が追加されていないことを確認する。
+- 期待結果 (`CR-002-AC-003` に基づく): アップロードは validation error とともに `400` を返す。添付メタデータは変わらず、S3 にオブジェクトはアップロードされない。
+- クリーンアップ: タスクを削除する。
+- 証跡: HTTP 応答、メタデータの変更前後、S3 request spy または同等のオブジェクト不在確認。
 
-### `TC-036` — Reject non-permitted Content-Type
+### `TC-036` — 未許可 Content-Type の拒否
 
-- Preconditions and data: Authenticated owner of a test task; small fixture with `application/octet-stream` (not in the allowlist).
-- Steps:
-  1. Submit the upload.
-  2. Verify response and task metadata.
-  3. Verify S3 `PutObject` was not called.
-- Expected result (derived from `CR-002-AC-004`): Upload returns `400` with a validation error; metadata is unchanged and no object is uploaded.
-- Cleanup: Delete the task.
-- Evidence: HTTP response, metadata before/after, S3 request spy.
+- 前提条件とデータ: テストタスクの認証済み所有者、許可リストにない `application/octet-stream` の小さな fixture。
+- 手順:
+  1. upload 要求を送信する。
+  2. 応答とタスクメタデータを確認する。
+  3. S3 `PutObject` が呼び出されていないことを確認する。
+- 期待結果 (`CR-002-AC-004` に基づく): アップロードは validation error とともに `400` を返す。メタデータは変わらず、オブジェクトはアップロードされない。
+- クリーンアップ: タスクを削除する。
+- 証跡: HTTP 応答、メタデータの変更前後、S3 request spy。
 
-### `TC-037` — Browser attachment validation and upload
+### `TC-037` — ブラウザーでの添付検証・アップロード
 
-- Preconditions and data: Authenticated browser session and a unique task.
-- Steps:
-  1. Upload a small `text/plain` file and verify it appears in the task.
-  2. Attempt a small `application/octet-stream` file and a file of 5 MiB + 1 byte.
-  3. Verify rejected files do not appear in the attachment list and the UI presents an error.
-- Expected result (derived from `CR-002-AC-001`, `AC-003`, and `AC-004`): The permitted file is uploaded; invalid type and oversize inputs are visibly rejected and not listed as successful uploads.
-- Cleanup: Delete the task using the authenticated API.
-- Evidence: Playwright assertions and failure artifacts.
+- 前提条件とデータ: 認証済みブラウザーセッション、一意なタスク。
+- 手順:
+  1. 小さな `text/plain` ファイルをアップロードし、タスクに表示されることを確認する。
+  2. 小さな `application/octet-stream` ファイルと 5 MiB + 1 byte のファイルを送信する。
+  3. 拒否されたファイルが添付一覧に表示されず、UI にエラーが示されることを確認する。
+- 期待結果 (`CR-002-AC-001`、`AC-003`、`AC-004` に基づく): 許可されたファイルはアップロードされる。不正な種類とサイズ超過入力は画面上で拒否され、アップロード成功として一覧表示されない。
+- クリーンアップ: 認証済み API を使ってタスクを削除する。
+- 証跡: Playwright の assertion と失敗時の成果物。
 
-### `TC-038` — Existing attachment lifecycle and dependency behavior
+### `TC-038` — 既存添付のライフサイクルと依存先の動作
 
-- Preconditions and data: Existing API/E2E setup with an owned task; allowed Content-Type fixture.
-- Steps:
-  1. Upload a permitted attachment to the task.
-  2. Delete the task while the attachment still exists.
-  3. Attempt to retrieve the object's key directly from S3.
-- Expected result: Task deletion succeeds, the task returns `404`, and the corresponding S3 object no longer exists. Existing owner authorization and S3-unavailable behavior are verified by the existing `TC-008`, `TC-015`, and `TC-024`/`TC-025` regression cases.
-- Cleanup: Delete the test task and any remaining objects.
-- Evidence: Backend and browser results plus emulator responses.
-- Scope note: Behavior of pre-existing over-5-MiB or non-permitted-type objects is intentionally not asserted until the open policy is decided.
+- 前提条件とデータ: 所有タスクを使う既存 API/E2E setup、許可された Content-Type の fixture。
+- 手順:
+  1. タスクに許可された添付をアップロードする。
+  2. 添付が残っている状態でタスクを削除する。
+  3. S3 からオブジェクト key の取得を試みる。
+- 期待結果: タスク削除が成功し、タスクは `404` を返し、対応する S3 オブジェクトは存在しなくなる。既存の所有者認可と S3 利用不可時の動作は、回帰ケース `TC-008`、`TC-015`、`TC-024`/`TC-025` で確認する。
+- クリーンアップ: テストタスクと残存オブジェクトを削除する。
+- 証跡: Backend とブラウザーの結果、および emulator の応答。
+- 範囲に関する注記: 既存の 5 MiB 超または未許可種類のオブジェクトの動作は、未決定の方針が定まるまで意図的に検証しない。
 
-### `TC-039` — Regression of TC-018 through TC-032
+### `TC-039` — TC-018 から TC-032 までの回帰
 
-- Preconditions and data: Existing isolated Compose test environment.
-- Steps:
-  1. Run the entire backend Vitest suite.
-  2. Run all Playwright E2E tests, including `TC-018`–`TC-032`.
-- Expected result: No regression, deletion, skip, or expected-result rewrite is used to obtain a passing suite. `TC-025` is updated only to reflect CR-002's new upload contract; other cases retain their prior assertions.
-- Cleanup: Existing per-test cleanup.
-- Evidence: Exact commands, outcomes, and failures/fixes in `TR-006`.
+- 前提条件とデータ: 既存の分離された Compose テスト環境。
+- 手順:
+  1. backend Vitest suite 全体を実行する。
+  2. `TC-018`–`TC-032` を含む Playwright E2E テストをすべて実行する。
+- 期待結果: suite を成功させるために回帰テストの削除・skip・弱体化や期待結果の書き換えを行わない。`TC-025` のみ CR-002 の新しいアップロード契約を反映し、その他のケースは従来の assertion を維持する。
+- クリーンアップ: 既存のテストごとのクリーンアップを行う。
+- 証跡: 正確なコマンド、結果、失敗と修正を `TR-006` に記録する。
 
-## Coverage and gaps
+## カバレッジと不足
 
-- Covered concerns: each allowed Content-Type, 5 MiB inclusive boundary, one-byte overflow, disallowed type, rejected-upload side effects, browser feedback, S3 round-trip, and related lifecycle regression.
-- Open questions from CR-002 remain unresolved by these tests: existing attachment grandfathering, actual file-signature inspection, and Content-Type normalization/parameters. The canonical Content-Type cases do not decide those policies.
-- Failure/recovery: existing S3 outage case remains regression; no new S3 recovery guarantee is introduced.
-- Not covered: malware scanning, format-specific decoding, and production S3 security behavior; none has an approved requirement in CR-002.
+- 対象に含む品質上の懸念: 許可された各 Content-Type、5 MiB を含む上限、1 byte 超過、未許可の種類、拒否時の副作用、ブラウザーへのフィードバック、S3 への保存・取得、関連するライフサイクル回帰。
+- CR-002 の未決定事項は本テストでは解決しない: 既存添付を既得扱いするか、ファイル署名を実際に検査するか、Content-Type の正規化やパラメーターを許容するか。正式な Content-Type のケースではこれらの方針を決定しない。
+- 障害・回復: 既存の S3 停止ケースを回帰テストに含める。新しい S3 回復保証は導入しない。
+- 対象外: マルウェア検査、形式固有のデコード、本番 S3 のセキュリティ動作。CR-002 にはこれらを定めた承認済み要件がない。

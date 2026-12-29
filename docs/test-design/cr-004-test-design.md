@@ -1,106 +1,106 @@
-# Test design
+# テスト設計
 
-- Design ID: `TD-008`
-- Change request: `CR-004`
-- Status: Draft — implementation and local execution recorded; human review pending
-- Related requirements: `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`
-- Related functions: `FUNC-001`, `FUNC-003`, `FUNC-004`
-- Quality viewpoints: `QV-004`, `QV-014`, `QV-029`, `QV-031`
-- Change analysis: [CR-004](../requirements/change-analysis-cr-004.md)
-- Specifications: [requirements](../requirements/requirements-v1.0.md), [functional specifications](../specifications/functional-specifications-v1.0.md), [API](../architecture/api-specification-v1.0.yaml), [quality viewpoints](../quality-model/quality-viewpoints.yaml)
+- 設計 ID: `TD-008`
+- 変更要求: `CR-004`
+- 状態: 草案 — 実装とローカル実行を記録済み。人間によるレビュー待ち
+- 関連要件: `REQ-001`, `REQ-002`, `REQ-003`, `REQ-004`
+- 関連機能: `FUNC-001`, `FUNC-003`, `FUNC-004`
+- 品質観点: `QV-004`, `QV-014`, `QV-029`, `QV-031`
+- 変更分析: [CR-004](../requirements/change-analysis-cr-004.md)
+- 仕様: [要件](../requirements/requirements-v1.0.md)、[機能仕様](../specifications/functional-specifications-v1.0.md)、[API](../architecture/api-specification-v1.0.yaml)、[品質観点](../quality-model/quality-viewpoints.yaml)
 
-## Scope and strategy
+## 範囲と方針
 
-- `QV-004` is applicable to the task-list and task-registration API measurements. The approved documents do not define a load profile or response-time target. The test records the request counts, environment, and latency distribution; a proposed threshold is derived from the observed measurements and remains advisory until reviewed.
-- `QV-014` is applicable to automated accessibility inspection of the login and task-list screens. The axe WCAG 2.0/2.1 A/AA ruleset is a screening baseline, not a declaration of conformance. Keyboard-only, screen-reader, browser/OS matrix, and human usability checks remain outside this automated test.
-- In scope: repeated authenticated `GET /api/tasks` and `POST /api/tasks` timings; axe checks on login and a populated task list; default and opt-in Playwright video behavior; API smoke log retention; completeness and links in artifact history tables; Mermaid fence formatting.
-- Out of scope: changing product response-time SLAs, application APIs or stored data, formal WCAG conformance, load/capacity/resource testing, and production-browser or assistive-technology certification.
-- Test layers:
-  - Non-functional/API: isolated Compose environment, built-in Node fetch/performance clock, and bounded serial samples.
-  - E2E: Playwright with `@axe-core/playwright` on the real application screens.
-  - Configuration/static checks: Playwright config, CI artifact conditions/retention, smoke log exit propagation, README row completeness, relative links, and Mermaid fences.
-- Test data and isolation: use the existing Compose test account; generated task titles carry a unique run marker; the performance script deletes only its created tasks in `finally`. Do not delete shared database data or volumes.
-- Evidence: exact commands, tool versions, latency samples/percentiles and environment details, axe rule IDs/impact/node evidence, number of recorded videos, CI artifact name/retention/download result, API smoke log and exit status, and tested commit SHA in `TR-008`.
+- `QV-004` はタスク一覧とタスク登録 API の計測に適用する。承認済み文書には負荷プロファイルや応答時間目標が定義されていない。テストではリクエスト数、環境、レイテンシ分布を記録し、観測値から提案するしきい値はレビューまで参考値として扱う。
+- `QV-014` はログイン画面とタスク一覧画面の自動アクセシビリティ検査に適用する。axe WCAG 2.0/2.1 A/AA ルールセットはスクリーニング基準であり、適合宣言ではない。キーボードのみの操作、スクリーンリーダー、ブラウザー/OS の組み合わせ、人によるユーザビリティ確認は自動テストの対象外。
+- 対象範囲: 認証済み `GET /api/tasks` と `POST /api/tasks` の反復計測、ログイン画面とタスク登録済み一覧での axe 検査、Playwright 動画の既定/任意動作、API smoke ログ保持、成果物履歴表の完全性とリンク、Mermaid fence の形式。
+- 対象外: 製品の応答時間 SLA、アプリケーション API や保存データの変更、正式な WCAG 適合性、負荷/容量/リソース検査、本番ブラウザーや支援技術の認証。
+- テスト層:
+  - 非機能/API: 分離 Compose 環境、組み込み Node fetch/performance clock、件数に上限を設けた逐次サンプル。
+  - E2E: 実際のアプリケーション画面で `@axe-core/playwright` を使う Playwright。
+  - 設定/静的検査: Playwright config、CI 成果物の条件/保持、smoke ログの exit code 伝播、README 行の完全性、相対リンク、Mermaid fence。
+- テストデータと分離: 既存の Compose テストアカウントを使用する。生成するタスク名に一意な実行識別子を付け、性能計測スクリプトは `finally` で自身が作成したタスクのみ削除する。共有データベースのデータや volume は削除しない。
+- 証跡: 正確なコマンド、ツールのバージョン、レイテンシのサンプル/パーセンタイルと環境情報、axe rule ID/影響/対象 node の証拠、記録した動画数、CI 成果物名/保持期間/ダウンロード結果、API smoke ログと exit status、検証 commit SHA を `TR-008` に記録する。
 
-## Test conditions
+## テスト条件
 
-| Condition | Requirement (`REQ-*`) | Quality viewpoint (`QV-*`) | Risk / rationale |
+| 条件 | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | リスク / 根拠 |
 | --- | --- | --- | --- |
-| Measure authenticated task-list response latency using repeatable serial samples and report a percentile distribution | `REQ-003`, `FUNC-003` | `QV-004`, `QV-031` | Provides an observed baseline without inventing an approved target or load profile. |
-| Measure task-registration response latency and clean up created tasks | `REQ-002`, `REQ-004`, `REQ-006`, `FUNC-004` | `QV-004`, `QV-031` | Includes persistence and enqueue time in the actual API response; isolation prevents test-data leakage. |
-| Automated axe inspection of login and populated task-list views | `REQ-001`, `REQ-003`, `FUNC-001`, `FUNC-003` | `QV-014`, `QV-031` | Detects automated accessibility findings on both requested major screens; it is not a complete conformance assessment. |
-| Default and `E2E_VIDEO=on` Playwright video modes retain the correct videos | `REQ-007` | `QV-031` | Prevents changing normal video retention while enabling complete demo evidence. |
-| CI uploads all-test video only in video mode, keeps it briefly, and retains API smoke output with failures visible | `REQ-007` | `QV-029`, `QV-031` | Makes artifacts retrievable while controlling video storage and preserving failed command status. |
-| All history rows link to existing files, Mermaid blocks are exact standalone Mermaid fences, and translated instruction files retain protected elements | Not applicable (documentation/tooling only) | `QV-029`, `QV-031` | Prevents missing history, source-rendered diagrams, link regressions, and semantic drift. |
+| 認証済みタスク一覧 API の応答レイテンシを再現可能な逐次サンプルで計測し、パーセンタイル分布を報告する | `REQ-003`, `FUNC-003` | `QV-004`, `QV-031` | 承認済み目標や負荷プロファイルを捏造せず、観測した基準値を得る。 |
+| タスク登録 API の応答レイテンシを計測し、作成したタスクを削除する | `REQ-002`, `REQ-004`, `REQ-006`, `FUNC-004` | `QV-004`, `QV-031` | 実際の API 応答に保存と enqueue の時間を含め、データ分離でテストデータ漏えいを防ぐ。 |
+| ログイン画面とタスク登録済み一覧を axe で自動検査する | `REQ-001`, `REQ-003`, `FUNC-001`, `FUNC-003` | `QV-014`, `QV-031` | 依頼された主要画面の自動検査結果を検出する。完全な適合性評価ではない。 |
+| Playwright の既定モードと `E2E_VIDEO=on` モードで適切な動画を保持する | `REQ-007` | `QV-031` | 通常時の動画保持動作を変えずに、デモ用証跡をすべて残せるようにする。 |
+| CI は動画モードでのみ全テスト動画をアップロードして短期間保持し、API smoke 出力と失敗を見える状態にする | `REQ-007` | `QV-029`, `QV-031` | 動画保管量を抑えつつ成果物を取得できるようにし、失敗したコマンドの状態も維持する。 |
+| 履歴の全行が既存ファイルへリンクし、Mermaid block が独立した正確な Mermaid fence に入り、翻訳した手順書で保護対象を保持する | 該当なし (文書/ツールのみ) | `QV-029`, `QV-031` | 履歴欠落、図のソース表示、リンク回帰、意味の変化を防ぐ。 |
 
-## Test cases
+## テストケース
 
-| Test ID | Design (`TD-*`) | Requirement (`REQ-*`) | Quality viewpoint (`QV-*`) | Layer | Priority |
+| テスト ID | 設計 (`TD-*`) | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | 層 | 優先度 |
 | --- | --- | --- | --- | --- | --- |
-| `TC-046` | `TD-008` | `REQ-003` | `QV-004`, `QV-031` | Non-functional/API | High |
-| `TC-047` | `TD-008` | `REQ-002`, `REQ-004`, `REQ-006` | `QV-004`, `QV-031` | Non-functional/API | High |
-| `TC-048` | `TD-008` | `REQ-001`, `REQ-003` | `QV-014`, `QV-031` | E2E/Playwright | High |
-| `TC-049` | `TD-008` | `REQ-007` | `QV-029`, `QV-031` | E2E/CI artifact | High |
-| `TC-050` | `TD-008` | Not applicable | `QV-029`, `QV-031` | Static/documentation | High |
+| `TC-046` | `TD-008` | `REQ-003` | `QV-004`, `QV-031` | 非機能/API | 高 |
+| `TC-047` | `TD-008` | `REQ-002`, `REQ-004`, `REQ-006` | `QV-004`, `QV-031` | 非機能/API | 高 |
+| `TC-048` | `TD-008` | `REQ-001`, `REQ-003` | `QV-014`, `QV-031` | E2E/Playwright | 高 |
+| `TC-049` | `TD-008` | `REQ-007` | `QV-029`, `QV-031` | E2E/CI 成果物 | 高 |
+| `TC-050` | `TD-008` | 該当なし | `QV-029`, `QV-031` | 静的/文書 | 高 |
 
-### `TC-046` — Task-list API response-time measurement
+### `TC-046` — タスク一覧 API の応答時間計測
 
-- Preconditions and data: Compose backend and DynamoDB Local are ready; seed credentials are available; use the documented serial sample count and warm-up policy.
-- Steps:
-  1. Authenticate once.
-  2. Execute warm-up requests, then measure each `GET /api/tasks` request from send until response body is read.
-  3. Calculate sample count, p50, p95, and maximum; preserve the environment and raw sample values.
-- Expected result (derived from the requested measurement, not an unapproved performance SLA): Every request succeeds; results include reproducible latency statistics and form the evidence for an advisory proposed threshold. A request failure is a test failure, not a zero-latency result.
-- Cleanup: No data is created.
-- Evidence: Raw samples, summary, API response status, command, and environment.
+- 前提条件とデータ: Compose backend と DynamoDB Local が稼働し、seed 資格情報が利用可能である。文書化済みの逐次サンプル数と warm-up 方針を使用する。
+- 手順:
+  1. 1 回認証する。
+  2. warm-up 要求を実行し、その後各 `GET /api/tasks` 要求の送信から応答 body の読み取り完了までを計測する。
+  3. サンプル数、p50、p95、最大値を算出し、環境情報と生のサンプル値を保持する。
+- 期待結果 (未承認の性能 SLA ではなく、依頼された計測に基づく): すべての要求が成功する。再現可能なレイテンシ統計を含む結果が得られ、参考用のしきい値案の根拠となる。要求失敗はテスト失敗であり、レイテンシ 0 として扱わない。
+- クリーンアップ: データは作成しない。
+- 証跡: 生のサンプル、要約、API 応答 status、コマンド、環境。
 
-### `TC-047` — Task-registration API response-time measurement
+### `TC-047` — タスク登録 API の応答時間計測
 
-- Preconditions and data: Compose backend, DynamoDB Local, and SQS-compatible worker are ready; authenticated seed account; unique per-run marker.
-- Steps:
-  1. Execute warm-up registrations and remove their tasks.
-  2. Measure repeated `POST /api/tasks` request/response durations with unique titles.
-  3. Confirm each registration succeeds, calculate p50, p95, and maximum, and remove only the tasks created by this run in `finally`.
-- Expected result (derived from the requested measurement, not an unapproved performance SLA): All requests return the specified successful creation response; output reports the measured API latency distribution and an advisory threshold proposal. A cleanup or request error is surfaced and recorded.
-- Cleanup: Delete created tasks; do not touch unrelated tasks or volumes.
-- Evidence: Raw samples, summary, create response statuses, cleanup outcomes, command, and environment.
+- 前提条件とデータ: Compose backend、DynamoDB Local、SQS 互換 worker が稼働し、認証済み seed account と一意な実行識別子がある。
+- 手順:
+  1. warm-up 登録を実行し、作成したタスクを削除する。
+  2. 一意なタイトルを使って `POST /api/tasks` の要求/応答時間を繰り返し計測する。
+  3. 各登録の成功を確認して p50、p95、最大値を算出し、`finally` でこの実行が作成したタスクのみ削除する。
+- 期待結果 (未承認の性能 SLA ではなく、依頼された計測に基づく): すべての要求が規定の作成成功応答を返す。出力に API レイテンシ分布と参考用しきい値案を記録する。クリーンアップまたは要求のエラーを明示して記録する。
+- クリーンアップ: 作成したタスクを削除し、無関係なタスクや volume に触れない。
+- 証跡: 生のサンプル、要約、作成応答 status、クリーンアップ結果、コマンド、環境。
 
-### `TC-048` — Automated accessibility screening of login and task-list screens
+### `TC-048` — ログイン画面とタスク一覧の自動アクセシビリティ検査
 
-- Preconditions and data: Playwright browser, authenticated seed account, axe integration, and unique task marker.
-- Steps:
-  1. Navigate to login and run axe using the documented WCAG 2.0/2.1 A/AA tags.
-  2. Authenticate, create and verify one marked task, then run axe on the populated task-list screen.
-  3. Assert that there are no unsuppressed violations; retain rule IDs and impact details if the assertion fails.
-- Expected result: Both screens have zero unsuppressed axe violations for the configured automated ruleset. Any exclusions require a documented technical reason and reviewer visibility; no violation may be silently suppressed. This result is not a formal accessibility-conformance claim.
-- Cleanup: Existing E2E fixture cleanup deletes only the marked task.
-- Evidence: Playwright result and, on failure, axe violation rule IDs, impact, affected nodes, screenshot, and trace.
+- 前提条件とデータ: Playwright browser、認証済み seed account、axe integration、一意なタスク識別子。
+- 手順:
+  1. ログイン画面に移動し、文書化済みの WCAG 2.0/2.1 A/AA tag で axe を実行する。
+  2. 認証し、識別子付きタスクを 1 件作成・確認した後、タスク表示済み一覧で axe を実行する。
+  3. 抑制されていない違反がないことを assertion で確認する。失敗時は rule ID と影響の詳細を保持する。
+- 期待結果: 設定した自動ルールセットにおいて、両画面とも抑制されていない axe 違反が 0 件である。除外する場合は技術的根拠を文書化し、reviewer が確認できるようにする。違反を黙って抑制しない。この結果は正式なアクセシビリティ適合性の主張ではない。
+- クリーンアップ: 既存の E2E fixture cleanup で識別子付きタスクのみを削除する。
+- 証跡: Playwright の結果。失敗時は axe violation rule ID、影響、該当 node、screenshot、trace。
 
-### `TC-049` — E2E video and CI evidence artifacts
+### `TC-049` — E2E 動画と CI 証跡成果物
 
-- Preconditions and data: Playwright config with default and opt-in video modes; CI runs the E2E suite and API smoke command.
-- Steps:
-  1. Inspect the default config and run E2E without `E2E_VIDEO=on`; verify videos are retained only for failures.
-  2. Run the entire E2E suite with `E2E_VIDEO=on`; verify that every test has retained video evidence (separate browser contexts may produce additional videos).
-  3. In CI video mode, verify a dedicated video artifact is uploaded with retention at most 3 days and download at least one `.webm`.
-  4. Verify the API smoke artifact contains stdout/stderr and the smoke step fails if the command exits non-zero.
-- Expected result: Default remains `retain-on-failure`; opt-in mode uses `on`; all-test video upload occurs only in opt-in mode; a downloaded artifact contains playable `.webm` files; smoke logs are available without hiding command failure.
-- Cleanup: No persistent test data; remove only downloaded verification copies from the session working directory after verification.
-- Evidence: Playwright output directory video count, GitHub run/check URL, artifact name, retention, downloaded file listing, smoke log, and step exit status.
+- 前提条件とデータ: 既定と任意の動画モードを持つ Playwright config。CI で E2E suite と API smoke command を実行する。
+- 手順:
+  1. 既定 config を確認し、`E2E_VIDEO=on` を指定せず E2E を実行して、失敗時のみ動画が保持されることを確認する。
+  2. `E2E_VIDEO=on` を指定して E2E suite 全体を実行し、各テストの動画証跡が保持されることを確認する (別 browser context により動画が追加される場合がある)。
+  3. CI の動画モードで専用動画成果物がアップロードされ、保持期間が最大 3 日であることを確認し、少なくとも 1 つの `.webm` をダウンロードする。
+  4. API smoke 成果物に stdout/stderr が含まれ、command が 0 以外で終了した場合 smoke step が失敗することを確認する。
+- 期待結果: 既定値は `retain-on-failure` のまま、任意モードは `on` を使う。全テスト動画のアップロードは任意モードでのみ行う。ダウンロードした成果物に再生可能な `.webm` が含まれ、smoke ログが command の失敗を隠さず取得できる。
+- クリーンアップ: 永続テストデータはない。検証後、session 作業ディレクトリにダウンロードした確認用コピーのみ削除する。
+- 証跡: Playwright 出力ディレクトリ内の動画数、GitHub run/check URL、成果物名、保持期間、ダウンロードしたファイル一覧、smoke log、step exit status。
 
-### `TC-050` — Documentation indexes, translation, and Mermaid fences
+### `TC-050` — 文書索引、翻訳、Mermaid fence
 
-- Preconditions and data: Existing Markdown records, their Git creation dates, `AGENTS.md`, instructions, skills, and Mermaid-bearing documents under `docs/`.
-- Steps:
-  1. Compare instruction/skill changes to ensure `AGENTS.md` is unchanged and skill frontmatter, IDs, paths, and code examples remain intact.
-  2. Verify all TD-001–TD-007, TR-001–TR-007, and operations-evaluation rows have the requested fields and working file links.
-  3. Check every Mermaid source under `docs/` is enclosed in an exact, top-level ` ```mermaid ` fenced block with no trailing whitespace.
-- Expected result: All listed files appear in their correct chronological register; all links resolve; prose is Japanese without changed meaning; no Mermaid diagram remains in a plain or indented code fence.
-- Cleanup: None.
-- Evidence: Static check output, Markdown link check, and diff review.
+- 前提条件とデータ: 既存 Markdown 記録と Git 作成日、`AGENTS.md`、instructions、skills、`docs/` 配下の Mermaid を含む文書。
+- 手順:
+  1. instructions/skills の変更を比較し、`AGENTS.md` が未変更であり、skill frontmatter、ID、パス、コード例が維持されていることを確認する。
+  2. TD-001–TD-007、TR-001–TR-007、operations-evaluation の全行に必要な項目と有効なファイルリンクがあることを確認する。
+  3. `docs/` 配下の Mermaid ソースがすべて、末尾に空白のない独立した正確な ` ```mermaid ` fence に含まれることを確認する。
+- 期待結果: 対象ファイルが正しい時系列の台帳に掲載され、リンクがすべて解決し、意味を変えずに説明文が日本語化されている。Mermaid 図が通常またはインデントされた code fence のまま残らない。
+- クリーンアップ: なし。
+- 証跡: 静的検査出力、Markdown リンク検査、diff review。
 
-## Coverage and gaps
+## カバレッジと不足
 
-- Covered concerns: requested API latency measurements, evidence-based advisory target proposal, automated accessibility screening of login/list pages, video retention and retrieval, API smoke logs, historical report discoverability, translated guidance, and Mermaid fence structure.
-- Not covered: concurrency/load/capacity/resource consumption; browser/OS matrix; keyboard-only and screen-reader testing; human usability assessment; color/zoom/manual testing beyond what axe detects; formal WCAG conformance; API performance targets before reviewer approval.
-- Open questions: see [CR-004](../requirements/change-analysis-cr-004.md). Measurement percentiles are descriptive; no threshold becomes a merge gate until approved. The selected axe ruleset is a screening baseline only.
+- 対象に含む品質上の懸念: 依頼された API レイテンシ計測、証拠に基づく参考目標の提案、ログイン/一覧の自動アクセシビリティ検査、動画の保持と取得、API smoke log、過去レポートの発見性、手順の翻訳、Mermaid fence の形式。
+- 対象外: 並行性/負荷/容量/リソース使用量、browser/OS の組み合わせ、キーボードのみの操作とスクリーンリーダー検査、人によるユーザビリティ評価、axe が検出する範囲を超えた色/拡大/手動検査、正式な WCAG 適合性、reviewer の承認前の API 性能目標。
+- 未決事項: [CR-004](../requirements/change-analysis-cr-004.md) を参照。計測パーセンタイルは記述的な値であり、承認されるまでは merge gate のしきい値としない。選択した axe ルールセットはスクリーニング基準に限る。

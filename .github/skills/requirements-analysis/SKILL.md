@@ -1,6 +1,6 @@
 ---
 name: requirements-analysis
-description: Analyze a change request against approved requirements and specifications, identify impact and unresolved questions, and produce traceable change analysis.
+description: 承認済み要件・仕様に照らして変更要求を分析し、影響範囲と未解決の質問を特定して、追跡可能な変更分析を作成する。
 ---
 
 # 要件分析

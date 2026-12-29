@@ -1,6 +1,6 @@
 ---
 name: implementation
-description: Implement an approved change and its tests while preserving specifications and traceability.
+description: 仕様とトレーサビリティを維持しながら、承認済みの変更とそのテストを実装する。
 ---
 
 # 実装

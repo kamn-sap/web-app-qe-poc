@@ -1,125 +1,125 @@
-# Test design
+# テスト設計
 
-- Design ID: `TD-009`
-- Change request: `CR-005`
-- Status: Draft — test design recorded before implementation; human review pending
-- Related requirements: `REQ-001`, `REQ-007`
-- Related functions: `FUNC-001`
-- Quality viewpoints: `QV-025`, `QV-029`, `QV-031`, `QV-034`
-- Change analysis: [CR-005](../requirements/change-analysis-cr-005.md)
-- API contract: [api-specification-v1.0.yaml](../architecture/api-specification-v1.0.yaml)
-- Quality viewpoints: [quality-viewpoints.yaml](../quality-model/quality-viewpoints.yaml)
+- 設計 ID: `TD-009`
+- 変更要求: `CR-005`
+- 状態: 草案 — 実装前にテスト設計を記録済み。人間によるレビュー待ち
+- 関連要件: `REQ-001`, `REQ-007`
+- 関連機能: `FUNC-001`
+- 品質観点: `QV-025`, `QV-029`, `QV-031`, `QV-034`
+- 変更分析: [CR-005](../requirements/change-analysis-cr-005.md)
+- API 契約: [api-specification-v1.0.yaml](../architecture/api-specification-v1.0.yaml)
+- 品質観点: [quality-viewpoints.yaml](../quality-model/quality-viewpoints.yaml)
 
-## Scope and strategy
+## 範囲と方針
 
-- In scope: session-cookie contract and rejection of a modified session token; Docker Compose configuration/buildability; Pages portal links and Mermaid initialization; README/plan status accuracy; the classification and review procedure for the 25 previously uncovered QVs other than partially covered `QV-004` and `QV-014`.
-- Out of scope: changing application behavior, adding security headers or token claims absent from approved specifications, setting performance/resource/capacity thresholds, formal accessibility certification, and testing production deployment.
-- Test layers:
-  - API integration via the existing Vitest/Supertest setup for the specified login/session-cookie behavior.
-  - Docker Compose configuration/build checks for the documented local application setup.
-  - Static HTML/link checks for the Pages portal.
-  - Evidence-based documentation review for status claims and QV classifications.
-- Isolation/evidence: the auth checks use the existing test credentials and do not create data; Compose checks do not start or alter shared services; site checks validate local files and source rather than depend on the not-yet-deployed Pages URL. Record exact commands, outcomes, and unresolved scope in `TR-009`.
+対象範囲: session-cookie 契約と変更された session token の拒否、Docker Compose 設定/ビルド可能性、Pages portal のリンクと Mermaid 初期化、README/plan の状態の正確性、部分カバーの `QV-004` と `QV-014` を除く未カバー 25 QV の分類とレビュー手順。
+対象外: アプリケーション動作の変更、承認済み仕様にない security header や token claim の追加、性能/リソース/容量しきい値の設定、正式なアクセシビリティ認証、本番デプロイの検査。
+テスト層:
+  - 規定されたログイン/session-cookie 動作を対象にした既存 Vitest/Supertest setup による API 結合テスト。
+  - 文書化済みローカルアプリケーション構成の Docker Compose 設定/ビルド検査。
+  - Pages portal の静的 HTML/リンク検査。
+  - 状態の主張と QV 分類に関する証拠ベースの文書レビュー。
+分離/証跡: 認証検査では既存テスト資格情報を使い、データを作成しない。Compose 検査で共有サービスを起動・変更しない。site 検査は未デプロイの Pages URL に依存せず、ローカルファイルとソースを検証する。正確なコマンド、結果、未解決の範囲を `TR-009` に記録する。
 
-## Classification of previously uncovered QVs
+## これまで未カバーだった QV の分類
 
-The source set is the 25 rows marked uncovered in [operations-evaluation-v1.md](../operations/operations-evaluation-v1.md); partially covered `QV-004` and `QV-014` are deliberately excluded. The classifications below are design decisions about verification method, not claims of coverage.
+[operations-evaluation-v1.md](../operations/operations-evaluation-v1.md) で未カバーとされた 25 行を対象とする。部分カバーの `QV-004` と `QV-014` は明示的に除外する。以下の分類は検証方法に関する設計判断であり、カバー済みという主張ではない。
 
-| QV | Classification | Design rationale / evidence approach |
+| QV | 分類 | 設計根拠 / 証跡の方針 |
 | --- | --- | --- |
-| `QV-003` | Review / static | Review approved use cases and the task workflows; no user-approved efficiency criterion exists. Record the missing user-journey acceptance criteria. |
-| `QV-005` | PoC out of scope | CPU, memory, and traffic limits/measurement environment are not approved. Do not invent resource thresholds. |
-| `QV-006` | PoC out of scope | No approved data volume, request rate, concurrency, capacity target, or overload contract exists. |
-| `QV-007` | PoC out of scope | No supported co-existence environment or interference criterion is specified. |
-| `QV-009` | Review / static | Inspect screen purpose and primary-action labels; a first-time-user evaluation remains necessary for the user-level pass criterion. |
-| `QV-010` | Review / static | Inspect documented workflows and available guidance; task completion by representative new users is not automatable from the current specification. |
-| `QV-013` | Review / static | Inspect task-state feedback and workflow consistency; user-engagement acceptance criteria and participants are not defined. |
-| `QV-015` | Review / static | Inspect existing help, validation, and error guidance; no approved user-question set or adequacy criterion exists. |
-| `QV-016` | Review / static | Inspect labels, state, and next-action cues in the UI; no human assessment protocol is approved. |
-| `QV-018` | PoC out of scope | Availability target, measurement window, and planned-maintenance policy are absent. |
-| `QV-023` | PoC out of scope | No non-repudiation requirement, audit evidence format, or retention/integrity policy is approved. |
-| `QV-024` | PoC out of scope | No accountability/audit requirements or actor-attribution/retention policy is approved. |
-| `QV-025` | Automated API test | The approved API/architecture specifies an HttpOnly, SameSite=Strict session cookie and authenticated API behavior; verify flags and reject a modified cookie without imposing an undocumented token lifetime or algorithm. |
-| `QV-026` | Review / static | Inspect the documented security boundary and record the missing threat model/approved attack scope; no penetration-test oracle or scope is approved. |
-| `QV-027` | Review / static | Review the documented component boundaries and representative module responsibilities; no modularity metric is approved. |
-| `QV-028` | Review / static | Review whether shared responsibilities have a documented reuse need; no second application or reuse acceptance target is defined. |
-| `QV-030` | Review / static | Review the component map and change/test traceability; no change-effort threshold is approved. |
-| `QV-032` | Review / static | Inspect the existing browser test configuration and record the absence of an approved browser/OS matrix. |
-| `QV-033` | PoC out of scope | Scaling objectives, target load, and deployment architecture are not defined. |
-| `QV-034` | Automated configuration/build check | `REQ-007` requires Docker Compose startup without host Node.js installation; validate Compose configuration and build the application images. Production installation/update/uninstallation remain outside this check. |
-| `QV-035` | PoC out of scope | No replaceable alternative service or migration contract is approved; choosing one would invent a technology decision. |
-| `QV-036` | PoC out of scope | No safety-related operational constraints or hazard context is identified for this task-management PoC. |
-| `QV-037` | PoC out of scope | No human, asset, or environmental hazard/use case is identified for this PoC. |
-| `QV-038` | PoC out of scope | No safety-critical state or approved safe-state behavior is defined. |
-| `QV-039` | PoC out of scope | No hazard condition or required user warning is defined. |
+| `QV-003` | レビュー / 静的 | 承認済みユースケースとタスク操作をレビューする。ユーザー承認済みの効率基準はないため、ユーザージャーニーの受入基準が不足していることを記録する。 |
+| `QV-005` | PoC 対象外 | CPU、メモリ、トラフィックの上限や計測環境が承認されていない。リソースしきい値を作り出さない。 |
+| `QV-006` | PoC 対象外 | 承認済みのデータ量、要求率、並行数、容量目標、過負荷時の契約がない。 |
+| `QV-007` | PoC 対象外 | 共存をサポートする環境や干渉基準が指定されていない。 |
+| `QV-009` | レビュー / 静的 | 画面の目的と主要操作のラベルを確認する。ユーザーレベルの合格基準には初回利用者による評価が必要。 |
+| `QV-010` | レビュー / 静的 | 文書化済みの操作とガイダンスを確認する。代表的な新規ユーザーによるタスク完了は現在の仕様から自動化できない。 |
+| `QV-013` | レビュー / 静的 | タスク状態のフィードバックと操作フローの一貫性を確認する。ユーザー参加に関する受入基準と参加者は定義されていない。 |
+| `QV-015` | レビュー / 静的 | 既存のヘルプ、入力検証、エラー案内を確認する。承認済みのユーザー質問集や十分性の基準はない。 |
+| `QV-016` | レビュー / 静的 | UI のラベル、状態、次の操作を促す表示を確認する。人による評価手順は承認されていない。 |
+| `QV-018` | PoC 対象外 | 可用性目標、計測期間、計画メンテナンス方針がない。 |
+| `QV-023` | PoC 対象外 | 否認防止要件、監査証跡の形式、保持/完全性方針が承認されていない。 |
+| `QV-024` | PoC 対象外 | 説明責任/監査要件や、実行者の識別/保持方針が承認されていない。 |
+| `QV-025` | 自動 API テスト | 承認済み API/アーキテクチャは HttpOnly、SameSite=Strict の session cookie と認証済み API 動作を規定している。未文書化の token 有効期間やアルゴリズムを前提にせず、属性と変更 cookie の拒否を確認する。 |
+| `QV-026` | レビュー / 静的 | 文書化済みセキュリティ境界を確認し、不足している threat model/承認済み攻撃範囲を記録する。侵入テストの判定基準や範囲は承認されていない。 |
+| `QV-027` | レビュー / 静的 | 文書化済みのコンポーネント境界と代表的なモジュール責務を確認する。モジュール性の指標は承認されていない。 |
+| `QV-028` | レビュー / 静的 | 共通責務に文書化済みの再利用ニーズがあるかを確認する。第 2 のアプリケーションや再利用受入目標は定義されていない。 |
+| `QV-030` | レビュー / 静的 | コンポーネント図と変更/テストのトレーサビリティを確認する。変更工数のしきい値は承認されていない。 |
+| `QV-032` | レビュー / 静的 | 既存の browser test 設定を確認し、承認済みの browser/OS 組み合わせがないことを記録する。 |
+| `QV-033` | PoC 対象外 | スケーリング目標、目標負荷、デプロイアーキテクチャが定義されていない。 |
+| `QV-034` | 自動設定/ビルド検査 | `REQ-007` はホストへの Node.js インストールなしで Docker Compose を起動することを要求する。Compose 設定を検証し、アプリケーション image を build する。本番へのインストール/更新/アンインストールはこの検査の対象外。 |
+| `QV-035` | PoC 対象外 | 置換可能な代替サービスや移行契約が承認されていない。選択すると技術判断を作り出すことになる。 |
+| `QV-036` | PoC 対象外 | このタスク管理 PoC に関する安全上の運用制約や危険の背景は特定されていない。 |
+| `QV-037` | PoC 対象外 | この PoC に関する人、資産、環境への危険やユースケースは特定されていない。 |
+| `QV-038` | PoC 対象外 | 安全上重要な状態や承認済みの安全状態の動作は定義されていない。 |
+| `QV-039` | PoC 対象外 | 危険状態や必要なユーザー警告は定義されていない。 |
 
-Review/static procedures and observed results for the non-automated cases will be recorded in [QV coverage review checklist](../operations/qv-uncovered-review-checklist.md). Out-of-scope is not a pass; scope changes require an approved decision.
+自動化しないケースのレビュー/静的手順と観測結果は [QV カバレッジレビュー checklist](../operations/qv-uncovered-review-checklist.md) に記録する。対象外は合格を意味しない。範囲を変更するには承認済みの判断が必要。
 
-## Test conditions
+## テスト条件
 
-| Condition | Requirement (`REQ-*`) | Quality viewpoint (`QV-*`) | Risk / rationale |
+| 条件 | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | リスク / 根拠 |
 | --- | --- | --- | --- |
-| A valid login returns the contractually specified session cookie flags and no response body | `REQ-001`, `FUNC-001` | `QV-025` | Test only documented cookie properties; leave token lifetime, `Secure` policy, and cryptographic details unspecified unless separately approved. |
-| A modified session cookie cannot access an authenticated endpoint and returns the documented unauthorized error shape | `REQ-001`, `FUNC-001` | `QV-025` | Confirms the cookie is an authentication credential and a changed token is not accepted. |
-| Compose configuration validates and backend/frontend images build | `REQ-007` | `QV-034` | Covers the documented local container setup, not a production installation lifecycle. |
-| The portal's repository links point to existing local files on GitHub `blob/main` URLs, and its Mermaid code blocks are wired to Mermaid.js | N/A (repository tooling) | `QV-029`, `QV-031` | Avoids treating Markdown as a Pages route and permits local checks before Pages is deployed. |
-| README/plan status and QV review records are consistent with existing repository evidence | N/A (documentation) | `QV-029`, `QV-031` | Prevents claims of human review, coverage, or deployment that have not been evidenced. |
+| 有効なログインが契約で定めた session cookie 属性を返し、response body を含まない | `REQ-001`, `FUNC-001` | `QV-025` | 文書化済みの cookie 属性のみを検証する。別途承認されない限り、token 有効期間、`Secure` 方針、暗号の詳細は未規定のままにする。 |
+| 変更された session cookie で認証 endpoint にアクセスできず、文書化済みの unauthorized error 形式を返す | `REQ-001`, `FUNC-001` | `QV-025` | cookie が認証資格情報であり、変更された token が受理されないことを確認する。 |
+| Compose 設定が検証され、backend/frontend image が build できる | `REQ-007` | `QV-034` | 文書化済みのローカル container 構成を対象にし、本番インストールのライフサイクルは対象にしない。 |
+| portal 内の repository link が GitHub `blob/main` URL を使って既存ローカルファイルを指し、Mermaid code block が Mermaid.js に渡される | N/A (repository tooling) | `QV-029`, `QV-031` | Markdown を Pages route と誤認せず、Pages デプロイ前にローカル検査できるようにする。 |
+| README/plan の状態と QV レビュー記録が既存の repository 証拠と一致する | N/A (文書) | `QV-029`, `QV-031` | 根拠のない人間レビュー、カバー状況、デプロイの主張を防ぐ。 |
 
-## Test cases
+## テストケース
 
-| Test ID | Design (`TD-*`) | Requirement (`REQ-*`) | Quality viewpoint (`QV-*`) | Layer | Priority |
+| テスト ID | 設計 (`TD-*`) | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | 層 | 優先度 |
 | --- | --- | --- | --- | --- | --- |
-| `TC-051` | `TD-009` | `REQ-001`, `FUNC-001` | `QV-025` | API integration | High |
-| `TC-052` | `TD-009` | `REQ-001`, `FUNC-001` | `QV-025` | API integration | High |
-| `TC-053` | `TD-009` | `REQ-007` | `QV-034` | Docker Compose configuration/build | High |
-| `TC-054` | `TD-009` | N/A (repository tooling) | `QV-029`, `QV-031` | Static | High |
+| `TC-051` | `TD-009` | `REQ-001`, `FUNC-001` | `QV-025` | API 結合 | 高 |
+| `TC-052` | `TD-009` | `REQ-001`, `FUNC-001` | `QV-025` | API 結合 | 高 |
+| `TC-053` | `TD-009` | `REQ-007` | `QV-034` | Docker Compose 設定/ビルド | 高 |
+| `TC-054` | `TD-009` | N/A (repository tooling) | `QV-029`, `QV-031` | 静的 | 高 |
 
-### `TC-051` — Login session-cookie contract
+### `TC-051` — ログイン session-cookie 契約
 
-- Preconditions and data: backend test environment and existing valid test credentials.
-- Steps:
-  1. POST valid credentials to `/api/auth/login`.
-  2. Inspect the response status, body, and `Set-Cookie` header.
-- Expected result (approved API/architecture contract): status `204`; no response body; cookie includes `HttpOnly` and `SameSite=Strict`.
-- Cleanup: no persistent data.
-- Evidence: response assertions and Vitest output.
+- 前提条件とデータ: backend テスト環境と既存の有効なテスト資格情報。
+- 手順:
+  1. 有効な資格情報を `/api/auth/login` に POST する。
+  2. 応答 status、body、`Set-Cookie` header を確認する。
+- 期待結果 (承認済み API/アーキテクチャ契約): status は `204`、response body はなく、cookie に `HttpOnly` と `SameSite=Strict` が含まれる。
+- クリーンアップ: 永続データは作成しない。
+- 証跡: response assertion と Vitest 出力。
 
-### `TC-052` — Modified session token is rejected
+### `TC-052` — 変更された session token の拒否
 
-- Preconditions and data: obtain a session cookie using valid test credentials; change one character of the cookie value.
-- Steps:
-  1. Send the modified cookie to `/api/auth/me`.
-  2. Inspect status and JSON error shape against the OpenAPI `Unauthorized` response.
-- Expected result (approved API contract): status `401`, response includes `error.code` and `error.message`, and no authenticated user is returned.
-- Cleanup: no persistent data.
-- Evidence: response assertions and Vitest output.
+- 前提条件とデータ: 有効なテスト資格情報で session cookie を取得し、cookie 値の 1 文字を変更する。
+- 手順:
+  1. 変更した cookie を `/api/auth/me` に送る。
+  2. OpenAPI の `Unauthorized` 応答と照合し、status と JSON error 形式を確認する。
+- 期待結果 (承認済み API 契約): status は `401`。応答に `error.code` と `error.message` が含まれ、認証済みユーザーは返されない。
+- クリーンアップ: 永続データは作成しない。
+- 証跡: response assertion と Vitest 出力。
 
-### `TC-053` — Docker Compose setup remains buildable
+### `TC-053` — Docker Compose 構成のビルド可能性
 
-- Preconditions and data: Docker Engine and Compose are available.
-- Steps:
-  1. Run `docker compose config --quiet`.
-  2. Build `backend` and `frontend` service images using the repository Compose file.
-- Expected result (REQ-007): configuration validation and both image builds succeed; no host Node.js installation is required by the Compose definitions.
-- Cleanup: leave images in the local cache; do not stop or alter unrelated containers.
-- Evidence: exact command and exit status.
+- 前提条件とデータ: Docker Engine と Compose が利用可能である。
+- 手順:
+  1. `docker compose config --quiet` を実行する。
+  2. repository の Compose file を使って `backend` と `frontend` service image を build する。
+- 期待結果 (`REQ-007`): 設定検証と両 image の build が成功する。Compose 定義の実行にホストへの Node.js インストールを必要としない。
+- クリーンアップ: image はローカル cache に残し、無関係な container を停止・変更しない。
+- 証跡: 正確なコマンドと exit status。
 
-### `TC-054` — Pages portal links and Mermaid source
+### `TC-054` — Pages portal link と Mermaid source
 
-- Preconditions and data: repository checkout containing `site/index.html`.
-- Steps:
-  1. Run `python3 scripts/check-pages.py`.
-  2. Confirm each repository link maps to an existing local file and uses the GitHub `blob/main` route.
-  3. Confirm each Mermaid source code block is passed to Mermaid.js for rendering.
-- Expected result: no missing local target or malformed repository URL; the Mermaid CDN script and render initialization are present.
-- Cleanup: none.
-- Evidence: exact checker output and exit status. Post-merge live Pages rendering is a separate manual verification.
+- 前提条件とデータ: `site/index.html` を含む repository checkout。
+- 手順:
+  1. `python3 scripts/check-pages.py` を実行する。
+  2. repository link がそれぞれ既存のローカルファイルに対応し、GitHub `blob/main` route を使っていることを確認する。
+  3. 各 Mermaid source code block が Mermaid.js に渡され描画されることを確認する。
+- 期待結果: ローカルのリンク先欠落や不正な repository URL がなく、Mermaid CDN script と描画初期化が存在する。
+- クリーンアップ: なし。
+- 証跡: 正確な checker 出力と exit status。merge 後の Pages 実表示は別途手動確認する。
 
-## Coverage and gaps
+## カバレッジと不足
 
-- New automated coverage: `QV-025` through `TC-051`/`TC-052`; partial `QV-034` through `TC-053`.
-- Portal/documentation checks: `TC-054`; these do not test application behavior.
-- Review/static items: `QV-003`, `QV-009`, `QV-010`, `QV-013`, `QV-015`, `QV-016`, `QV-026`, `QV-027`, `QV-028`, `QV-030`, and `QV-032`.
-- PoC out of scope: `QV-005`, `QV-006`, `QV-007`, `QV-018`, `QV-023`, `QV-024`, `QV-033`, `QV-035`, `QV-036`, `QV-037`, `QV-038`, and `QV-039`.
-- Existing partial viewpoints `QV-004` and `QV-014` are unchanged. Manual assistive-technology testing, human usability studies, formal security assessment, performance/load/resource/capacity targets, availability objectives, and production install/update testing remain unverified.
-- Open decisions: the existing report's missing thresholds, target environments, formal security/audit policy, and safety scope remain for human review; no pass criteria are inferred for them.
+- 新規の自動カバレッジ: `TC-051`/`TC-052` で `QV-025`、`TC-053` で `QV-034` を部分的に確認する。
+- Portal/文書検査: `TC-054`。アプリケーション動作のテストではない。
+- レビュー/静的項目: `QV-003`、`QV-009`、`QV-010`、`QV-013`、`QV-015`、`QV-016`、`QV-026`、`QV-027`、`QV-028`、`QV-030`、`QV-032`。
+- PoC 対象外: `QV-005`、`QV-006`、`QV-007`、`QV-018`、`QV-023`、`QV-024`、`QV-033`、`QV-035`、`QV-036`、`QV-037`、`QV-038`、`QV-039`。
+- 既存の部分カバー観点 `QV-004` と `QV-014` は変更しない。手動支援技術検査、人によるユーザビリティ調査、正式なセキュリティ評価、性能/負荷/リソース/容量目標、可用性目標、本番インストール/更新検査は未検証のまま。
+- 未決事項: 既存レポートにないしきい値、対象環境、正式なセキュリティ/監査方針、安全範囲は人間によるレビュー待ち。合格基準を推測しない。

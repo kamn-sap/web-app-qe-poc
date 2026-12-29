@@ -1,38 +1,38 @@
 openapi: 3.1.0
 info:
-  title: Task Management API
+  title: タスク管理 API
   version: 1.1.0
   description: |
-    Draft API contract for REQ-001 through REQ-010 and FUNC-001 through FUNC-011.
-    F009/F010 S3/SQS integration is verified with AWS Emulator; see the Japanese
-    AWS integration specification for remaining partial-failure decisions.
-    CR-001 adds task priority; the existing `search` parameter is unchanged.
-    CR-002 limits new attachment uploads to 5 MiB and four declared Content-Type values.
-    CR-003 adds event retry/DLQ statuses and eventId-based idempotency.
+    REQ-001〜REQ-010 および FUNC-001〜FUNC-011 に対応する API 契約の下書き。
+    F009/F010 の S3/SQS 連携は AWS Emulator で検証済み。残る部分失敗時の判断は
+    AWS 連携仕様を参照する。
+    CR-001 でタスク優先度を追加。既存の `search` parameter は変更しない。
+    CR-002 で新規添付の上限を5 MiB、申告 Content-Type を4種類に制限。
+    CR-003 で event retry/DLQ 状態と eventId による冪等性を追加。
 x-revision-history:
   - revision: CR-001
     date: 2026-12-28
-    changes: Add task priority input/output and single-priority list filtering.
+    changes: タスク優先度の入力/出力と、単一優先度による一覧絞り込みを追加。
   - revision: CR-002
     date: 2026-12-28
-    changes: Limit new attachment uploads to 5 MiB and four declared Content-Type values.
+    changes: 新規添付の upload 上限を5 MiB、申告 Content-Type を4種類に制限。
   - revision: CR-003
     date: 2026-12-29
-    changes: Add retrying/dlq event statuses; enqueue failures remain failed with HTTP 201.
+    changes: retrying/dlq event 状態を追加。enqueue 失敗時は HTTP 201 と failed を維持。
 servers:
   - url: http://localhost:3000
-    description: Docker Compose development API
+    description: Docker Compose 開発用 API
 tags:
-  - name: Authentication
+  - name: 認証
   - name: Tasks
-  - name: Attachments
+  - name: 添付ファイル
   - name: Events
 paths:
   /api/auth/login:
     post:
-      tags: [Authentication]
+      tags: [認証]
       operationId: login
-      summary: Authenticate the seed user
+      summary: seed 利用者を認証する
       security: []
       requestBody:
         required: true
@@ -51,7 +51,7 @@ paths:
                   writeOnly: true
       responses:
         "204":
-          description: Authenticated; sets an HttpOnly SameSite=Strict cookie.
+          description: 認証に成功し、HttpOnly SameSite=Strict cookie を設定する。
           headers:
             Set-Cookie:
               schema:
@@ -62,14 +62,14 @@ paths:
           $ref: "#/components/responses/Unauthorized"
   /api/auth/logout:
     post:
-      tags: [Authentication]
+      tags: [認証]
       operationId: logout
-      summary: Clear the authentication cookie
+      summary: 認証 cookie を削除する
       security:
         - sessionCookie: []
       responses:
         "204":
-          description: Cookie cleared.
+          description: cookie を削除した。
           headers:
             Set-Cookie:
               schema:
@@ -78,12 +78,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
   /api/auth/me:
     get:
-      tags: [Authentication]
+      tags: [認証]
       operationId: getCurrentUser
-      summary: Return the authenticated user
+      summary: 認証済み利用者を返す
       responses:
         "200":
-          description: Authenticated user.
+          description: 認証済み利用者。
           content:
             application/json:
               schema:
@@ -100,14 +100,14 @@ paths:
     get:
       tags: [Tasks]
       operationId: listTasks
-      summary: List or search the authenticated user's tasks
+      summary: 認証済み利用者のタスクを一覧表示または検索する
       parameters:
         - in: query
           name: search
           required: false
           schema:
             type: string
-          description: Case-insensitive substring match against title or description.
+          description: title または description に対する大文字・小文字を区別しない部分一致。
         - in: query
           name: priority
           required: false
@@ -115,11 +115,11 @@ paths:
             type: string
             enum: [high, medium, low]
           description: |
-            Match one effective task priority. Omit to include all priorities.
-            When combined with search, both filters apply (AND). Repeated values are invalid.
+            有効なタスク優先度を1つ指定して絞り込む。省略した場合は全優先度を含める。
+            search と併用した場合は両方の条件を適用する（AND）。複数値の指定は無効。
       responses:
         "200":
-          description: Tasks scoped to the authenticated user. Existing ordering is unchanged and unspecified.
+          description: 認証済み利用者のタスクのみを返す。既存の並び順は変更しないが、順序は規定しない。
           content:
             application/json:
               schema:
@@ -139,7 +139,7 @@ paths:
     post:
       tags: [Tasks]
       operationId: createTask
-      summary: Create a task and enqueue its creation event
+      summary: タスクを作成し、作成イベントを enqueue する
       requestBody:
         required: true
         content:
@@ -148,7 +148,7 @@ paths:
               $ref: "#/components/schemas/TaskInput"
       responses:
         "201":
-          description: Task created. eventStatus indicates pending, retrying, processed, dlq, or failed.
+          description: タスクを作成した。eventStatus は pending、retrying、processed、dlq、failed のいずれかを示す。
           content:
             application/json:
               schema:
@@ -165,10 +165,10 @@ paths:
     get:
       tags: [Tasks]
       operationId: getTask
-      summary: Get an owned task
+      summary: 所有するタスクを取得する
       responses:
         "200":
-          description: Owned task.
+          description: 所有するタスク。
           content:
             application/json:
               schema:
@@ -182,7 +182,7 @@ paths:
     patch:
       tags: [Tasks]
       operationId: updateTask
-      summary: Update an owned task
+      summary: 所有するタスクを更新する
       requestBody:
         required: true
         content:
@@ -191,7 +191,7 @@ paths:
               $ref: "#/components/schemas/TaskPatch"
       responses:
         "200":
-          description: Updated task.
+          description: 更新後のタスク。
           content:
             application/json:
               schema:
@@ -207,10 +207,10 @@ paths:
     delete:
       tags: [Tasks]
       operationId: deleteTask
-      summary: Delete an owned task
+      summary: 所有するタスクを削除する
       responses:
         "204":
-          description: Task deleted.
+          description: タスクを削除した。
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -221,14 +221,14 @@ paths:
     parameters:
       - $ref: "#/components/parameters/TaskId"
     post:
-      tags: [Attachments]
+      tags: [添付ファイル]
       operationId: uploadAttachment
-      summary: Upload an attachment to an owned task
+      summary: 所有するタスクに添付ファイルをアップロードする
       description: |
-        New uploads are limited to 5 MiB and declared Content-Type must be one of
-        image/png, image/jpeg, application/pdf, or text/plain. The backend validates
-        the declared Content-Type; it does not inspect file signatures. Existing
-        attachment migration/handling policy is not decided by CR-002.
+        新規 upload は5 MiB 以下とし、申告する Content-Type は
+        image/png、image/jpeg、application/pdf、text/plain のいずれかとする。backend は
+        申告された Content-Type を検証するが、ファイル signature は検査しない。既存添付の
+        移行・取り扱い方針は CR-002 で未決定。
       requestBody:
         required: true
         content:
@@ -245,7 +245,7 @@ paths:
                 contentType: image/png, image/jpeg, application/pdf, text/plain
       responses:
         "201":
-          description: Attachment uploaded.
+          description: 添付ファイルをアップロードした。
           content:
             application/json:
               schema:
@@ -268,12 +268,12 @@ paths:
           type: string
           format: uuid
     get:
-      tags: [Attachments]
+      tags: [添付ファイル]
       operationId: downloadAttachment
-      summary: Download an owned attachment
+      summary: 所有する添付ファイルをダウンロードする
       responses:
         "200":
-          description: Attachment content.
+          description: 添付ファイルの内容。
           content:
             application/octet-stream:
               schema:
@@ -286,12 +286,12 @@ paths:
         "503":
           $ref: "#/components/responses/DependencyUnavailable"
     delete:
-      tags: [Attachments]
+      tags: [添付ファイル]
       operationId: deleteAttachment
-      summary: Delete an owned attachment
+      summary: 所有する添付ファイルを削除する
       responses:
         "204":
-          description: Attachment deleted.
+          description: 添付ファイルを削除した。
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -304,10 +304,10 @@ paths:
     get:
       tags: [Events]
       operationId: getTaskEventStatus
-      summary: Get task creation event processing status
+      summary: タスク作成イベントの処理状態を取得する
       responses:
         "200":
-          description: Current event processing status.
+          description: 現在のイベント処理状態。
           content:
             application/json:
               schema:
@@ -349,11 +349,11 @@ components:
           type: string
           minLength: 1
           maxLength: 120
-          description: Trimmed; 1-120 Unicode code points.
+          description: 前後の空白を除去する。Unicode code point 数で1〜120文字。
         description:
           type: string
           maxLength: 2000
-          description: Optional; up to 2,000 Unicode code points.
+          description: 省略可能。Unicode code point 数で最大2,000文字。
         priority:
           type: string
           enum: [high, medium, low]
@@ -395,11 +395,11 @@ components:
           type: string
           minLength: 1
           maxLength: 120
-          description: Trimmed; 1-120 Unicode code points.
+          description: 前後の空白を除去する。Unicode code point 数で1〜120文字。
         description:
           type: string
           maxLength: 2000
-          description: Optional; up to 2,000 Unicode code points.
+          description: 省略可能。Unicode code point 数で最大2,000文字。
         priority:
           type: string
           enum: [high, medium, low]
@@ -415,10 +415,10 @@ components:
         size:
           type: integer
           minimum: 0
-          description: New uploads are at most 5 MiB (5242880 bytes). Existing records are not rewritten; see CR-002.
+          description: 新規 upload は最大5 MiB（5242880 bytes）。既存 record は書き換えない。CR-002 を参照。
         contentType:
           type: string
-          description: New uploads use one of image/png, image/jpeg, application/pdf, or text/plain. Existing records are not rewritten; see CR-002.
+          description: 新規 upload は image/png、image/jpeg、application/pdf、text/plain のいずれかを使用する。既存 record は書き換えない。CR-002 を参照。
         createdAt:
           type: string
           format: date-time
@@ -445,25 +445,25 @@ components:
                     type: string
   responses:
     BadRequest:
-      description: Invalid request or input.
+      description: request または入力が無効。
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
     Unauthorized:
-      description: Authentication required or credentials rejected.
+      description: 認証が必要、または資格情報が拒否された。
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
     NotFound:
-      description: Resource not found or not owned by the authenticated user.
+      description: リソースが存在しない、または認証済み利用者が所有していない。
       content:
         application/json:
           schema:
             $ref: "#/components/schemas/Error"
     DependencyUnavailable:
-      description: A required dependency is unavailable; success is not reported.
+      description: 必要な依存サービスが利用できない。成功として報告しない。
       content:
         application/json:
           schema:

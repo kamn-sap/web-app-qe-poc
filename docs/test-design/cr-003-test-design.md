@@ -1,134 +1,134 @@
-# Test design
+# テスト設計
 
-- Design ID: `TD-007`
-- Change request: `CR-003`
-- Status: Draft
-- Baseline: `dc1b76a4bcfedec2cffdc30fb0cdaa940de46df1`
-- Related requirements: `REQ-006` (primary), `REQ-002`, `REQ-007`
-- Related functions: `FUNC-004`, `FUNC-010`
-- Quality viewpoints: `QV-008`, `QV-017`, `QV-019`, `QV-020`, `QV-022`, `QV-029`, `QV-031`
-- Change analysis: [CR-003](../requirements/change-analysis-cr-003.md)
-- Specifications: [requirements](../requirements/requirements-v1.0.md), [functional specifications](../specifications/functional-specifications-v1.0.md), [API](../architecture/api-specification-v1.0.yaml), [AWS integration](../architecture/aws-integration-v1.0.md), [database design](../architecture/database-design-v1.0.md)
+- 設計 ID: `TD-007`
+- 変更要求: `CR-003`
+- 状態: 草案
+- 基準: `dc1b76a4bcfedec2cffdc30fb0cdaa940de46df1`
+- 関連要件: `REQ-006` (主対象)、`REQ-002`、`REQ-007`
+- 関連機能: `FUNC-004`、`FUNC-010`
+- 品質観点: `QV-008`、`QV-017`、`QV-019`、`QV-020`、`QV-022`、`QV-029`、`QV-031`
+- 変更分析: [CR-003](../requirements/change-analysis-cr-003.md)
+- 仕様: [要件](../requirements/requirements-v1.0.md)、[機能仕様](../specifications/functional-specifications-v1.0.md)、[API](../architecture/api-specification-v1.0.yaml)、[AWS 連携](../architecture/aws-integration-v1.0.md)、[データベース設計](../architecture/database-design-v1.0.md)
 
-## Scope and strategy
+## 範囲と方針
 
-- Quality viewpoint rationale:
-  - `QV-017`: successful processing and duplicate deliveries must produce the specified state without unexpected transitions.
-  - `QV-019`: transient worker failures must be retried; repeated failures must be isolated by SQS redrive.
-  - `QV-020`: terminal messages must be identifiable in the DLQ and through the agreed task status; this design does not assume a replay tool.
-  - `QV-008`: verify the actual SQS queue redrive contract and DLQ delivery against the configured AWS Emulator.
-  - `QV-022`: verify status persistence is owner-scoped and idempotency prevents an update from regressing completed state.
-  - `QV-029`: verify specifications, API status, logs, tests, and execution evidence identify the same event outcome.
-  - `QV-031`: use deterministic worker-level failure injection and bounded polling; do not add a failure hook to production code.
-- In scope: normal event processing, transient retry followed by success, exhausted receive count and DLQ routing, duplicate delivery, status/API serialization, Compose queue initialization, and existing regression.
-- Out of scope: task-event transactional outbox, send accepted but response lost recovery, manual DLQ replay/retention operations, and production AWS guarantees beyond the emulator contract unless separately approved.
-- Test layers:
-  - Backend Vitest: deterministic worker behavior with a test-only injected failure mechanism isolated from production entrypoint, persistence/idempotency behavior, and status serialization.
-  - Backend/SQS integration: use the configured AWS Emulator to verify queue redrive policy and actual DLQ arrival, if the required redrive APIs are supported.
-  - Playwright E2E: create a task and observe normal `processed` status in the task list and event-status API. Failure status presentation is verified through the API in Vitest, without E2E failure injection.
-  - Regression: all existing backend tests and E2E cases `TC-018`–`TC-039`.
-- Environment and test-data isolation: use unique task IDs and a dedicated test queue/DLQ or isolated Compose environment. Do not remove shared DynamoDB data/volumes. Poll state with explicit deadlines; no fixed sleep as an assertion.
-- Approved retry policy: SQS `maxReceiveCount=3` (initial delivery plus two retries); `VisibilityTimeout=10` seconds; no progressive backoff.
-- Approved queues: `task-created-events` main queue; `task-created-events-dlq` with `MessageRetentionPeriod=1209600` seconds (14 days).
-- Approved idempotency: message body contains `eventId`; persist processed event IDs on the task item and guard state changes with a DynamoDB conditional update. Do not create a separate idempotency table.
-- Approved statuses: `pending`, `retrying`, `processed`, `dlq`, `failed`; omit optional `processing`. Enqueue failure stays `failed` and returns `201`. Worker attempt 1 or 2 failure sets `retrying`; attempt 3 failure writes `dlq` before leaving the message unacknowledged for SQS redrive.
-- Failure injection: Vitest-only worker runner/fake SQS or injected dependencies; no production failure hook. E2E covers real-queue success/status only.
-- Residual edge case: if writing `eventStatus=dlq` fails on the third attempt, SQS may still move the message to DLQ while task status remains `retrying`; no repair mechanism is in scope.
-- Evidence to collect: queue attributes and redrive policy; delivery/receive counts; eventual DLQ message; before/after DynamoDB item and API status; duplicate delivery result; exact test commands, commit SHA, failures and corrections in `TR-007`.
+- 品質観点の根拠:
+  - `QV-017`: 正常処理と重複配信で、予期しない状態遷移なく仕様どおりの状態になることを確認する。
+  - `QV-019`: 一時的な worker 障害を再試行し、繰り返す障害を SQS redrive で隔離することを確認する。
+  - `QV-020`: 終端メッセージを DLQ と合意済みタスク状態から識別できることを確認する。再処理ツールがあるとは前提にしない。
+  - `QV-008`: 設定済み AWS Emulator で、実際の SQS queue redrive 契約と DLQ 到達を検証する。
+  - `QV-022`: 状態保存が所有者の範囲に限定され、冪等性により完了状態が後退しないことを確認する。
+  - `QV-029`: 仕様、API 状態、ログ、テスト、実行証跡が同じイベント結果を示すことを確認する。
+  - `QV-031`: worker レベルの決定的な障害注入と期限付きポーリングを使う。本番コードに障害注入用 hook を追加しない。
+- 対象範囲: 通常のイベント処理、一時障害後の再試行成功、受信回数超過後の DLQ 移動、重複配信、状態/API のシリアライズ、Compose queue 初期化、既存回帰。
+- 対象外: タスクイベントの transactional outbox、送信受理後に応答を失った場合の回復、手動 DLQ 再処理・保持運用、別途承認されない限り emulator 契約を超える本番 AWS の保証。
+- テスト層:
+  - Backend Vitest: 本番 entrypoint から分離したテスト専用の障害注入機構による決定的 worker 動作、保存・冪等性、状態シリアライズ。
+  - Backend/SQS 結合テスト: 必要な redrive API が対応されている場合、設定済み AWS Emulator を使って queue redrive policy と実際の DLQ 到達を確認する。
+  - Playwright E2E: タスクを作成し、一覧とイベント状態 API で通常の `processed` 状態を確認する。失敗状態の表示は E2E で障害注入せず、Vitest の API テストで確認する。
+  - 回帰: 既存の backend テストと E2E ケース `TC-018`–`TC-039`。
+- 環境とテストデータの分離: 一意なタスク ID と専用テスト queue/DLQ、または分離した Compose 環境を使用する。共有 DynamoDB データ/volume は削除しない。明示的な期限で状態をポーリングし、固定 sleep を assertion に使わない。
+- 承認済み再試行方針: SQS `maxReceiveCount=3` (初回配信と再試行 2 回)、`VisibilityTimeout=10` 秒、段階的な backoff なし。
+- 承認済み queue: main queue は `task-created-events`、`MessageRetentionPeriod=1209600` 秒 (14 日) の DLQ は `task-created-events-dlq`。
+- 承認済み冪等性: message body に `eventId` を含める。処理済み event ID をタスクアイテムに保存し、DynamoDB conditional update で状態変更を保護する。別の冪等性テーブルは作成しない。
+- 承認済み状態: `pending`、`retrying`、`processed`、`dlq`、`failed`。任意の `processing` は使わない。enqueue 失敗は `failed` のまま `201` を返す。worker の 1・2 回目の失敗では `retrying`、3 回目の失敗ではメッセージを未確認のままにする前に `dlq` を書き込み、SQS redrive に委ねる。
+- 障害注入: Vitest 専用の worker runner/fake SQS、または依存先注入を使う。本番用の障害 hook は追加しない。E2E では実 queue での成功と状態のみを確認する。
+- 残る境界ケース: 3 回目の試行で `eventStatus=dlq` の書き込みに失敗した場合、タスク状態が `retrying` のままでも SQS がメッセージを DLQ に移動する可能性がある。修復機構は対象外。
+- 収集する証跡: queue 属性と redrive policy、配信/受信回数、最終的な DLQ メッセージ、DynamoDB アイテムと API 状態の前後、重複配信結果、正確なテストコマンド、commit SHA、失敗と修正を `TR-007` に記録する。
 
-## Test conditions
+## テスト条件
 
-| Condition | Requirement (`REQ-*`) | Quality viewpoint (`QV-*`) | Risk / rationale |
+| 条件 | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | リスク / 根拠 |
 | --- | --- | --- | --- |
-| Provisioned main queue has a redrive policy to `task-created-events-dlq`, `maxReceiveCount=3`, and `VisibilityTimeout=10`; DLQ retention is 14 days | `REQ-006`, `REQ-007` | `QV-008`, `QV-019`, `QV-031` | Ensures infra configuration, not application-only retry simulation, causes terminal isolation. |
-| Valid event succeeds on initial delivery | `REQ-006` | `QV-017`, `QV-008` | Protects established normal event flow and API status. |
-| A first-delivery transient failure is observed as `retrying` and a second attempt succeeds | `REQ-006` | `QV-017`, `QV-019`, `QV-031` | Proves automatic retry and observable intermediate state without a production failure hook. |
-| Failure on all three receives sets `dlq` and SQS moves the message to the DLQ | `REQ-006`, `REQ-007` | `QV-008`, `QV-019`, `QV-020` | Detects misconfigured redrive, missing DLQ, or an incorrect count. |
-| Duplicate delivery occurs while processing or after success | `REQ-006` | `QV-017`, `QV-022` | Confirms event effect is not repeated and successful state does not regress. |
-| Task status endpoint and task list report the approved transitions, and updates remain owner-scoped | `REQ-002`, `REQ-006` | `QV-002`, `QV-022`, `QV-029` | Verifies observable and consistent state, including terminal handling. |
-| Existing task creation, unavailable queue behavior, and TC-018–039 | `REQ-001`–`REQ-010` | `QV-017`, `QV-022`, `QV-029`, `QV-031` | Guards existing behavior and confirms updated status contract does not break consumers. |
+| 初期化された main queue が `task-created-events-dlq` を宛先とする redrive policy と `maxReceiveCount=3`、`VisibilityTimeout=10` を持ち、DLQ の保持期間が 14 日である | `REQ-006`, `REQ-007` | `QV-008`, `QV-019`, `QV-031` | アプリケーション内だけの再試行シミュレーションではなく、インフラ設定によって終端メッセージが隔離されることを確認する。 |
+| 有効なイベントが初回配信で成功する | `REQ-006` | `QV-017`, `QV-008` | 確立済みの通常イベントフローと API 状態を保護する。 |
+| 初回配信の一時障害が `retrying` として観測され、2 回目の試行が成功する | `REQ-006` | `QV-017`, `QV-019`, `QV-031` | 本番障害 hook を追加せず、自動再試行と観測可能な中間状態を確認する。 |
+| 3 回の受信すべてで失敗すると `dlq` になり、SQS がメッセージを DLQ に移動する | `REQ-006`, `REQ-007` | `QV-008`, `QV-019`, `QV-020` | redrive 設定、DLQ の欠落、回数設定の誤りを検出する。 |
+| 処理中または成功後に重複配信される | `REQ-006` | `QV-017`, `QV-022` | イベント効果が重複せず、成功状態が後退しないことを確認する。 |
+| タスク状態 endpoint と一覧が承認済みの遷移を報告し、更新が所有者の範囲に限定される | `REQ-002`, `REQ-006` | `QV-002`, `QV-022`, `QV-029` | 終端処理も含め、状態を一貫して観測できることを確認する。 |
+| 既存のタスク作成、queue 利用不可時の動作、TC-018–039 | `REQ-001`–`REQ-010` | `QV-017`, `QV-022`, `QV-029`, `QV-031` | 既存動作を保護し、状態契約の更新で利用側が壊れないことを確認する。 |
 
-## Test cases
+## テストケース
 
-| Test ID | Design (`TD-*`) | Requirement (`REQ-*`) | Quality viewpoint (`QV-*`) | Layer | Priority |
+| テスト ID | 設計 (`TD-*`) | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | 層 | 優先度 |
 | --- | --- | --- | --- | --- | --- |
-| `TC-040` | `TD-007` | `REQ-006`, `REQ-007` | `QV-008`, `QV-019`, `QV-031` | Backend Vitest + SQS integration | High |
-| `TC-041` | `TD-007` | `REQ-006` | `QV-017`, `QV-019`, `QV-031` | Backend Vitest | High |
-| `TC-042` | `TD-007` | `REQ-006`, `REQ-007` | `QV-008`, `QV-019`, `QV-020` | SQS integration | High |
-| `TC-043` | `TD-007` | `REQ-002`, `REQ-006` | `QV-017`, `QV-022` | Backend Vitest | High |
-| `TC-044` | `TD-007` | `REQ-006` | `QV-002`, `QV-017`, `QV-029`, `QV-031` | E2E/Playwright | High |
-| `TC-045` | `TD-007` | `REQ-001`–`REQ-010` | `QV-017`, `QV-022`, `QV-029`, `QV-031` | Backend Vitest + E2E | High |
+| `TC-040` | `TD-007` | `REQ-006`, `REQ-007` | `QV-008`, `QV-019`, `QV-031` | Backend Vitest + SQS integration | 高 |
+| `TC-041` | `TD-007` | `REQ-006` | `QV-017`, `QV-019`, `QV-031` | Backend Vitest | 高 |
+| `TC-042` | `TD-007` | `REQ-006`, `REQ-007` | `QV-008`, `QV-019`, `QV-020` | SQS integration | 高 |
+| `TC-043` | `TD-007` | `REQ-002`, `REQ-006` | `QV-017`, `QV-022` | Backend Vitest | 高 |
+| `TC-044` | `TD-007` | `REQ-006` | `QV-002`, `QV-017`, `QV-029`, `QV-031` | E2E/Playwright | 高 |
+| `TC-045` | `TD-007` | `REQ-001`–`REQ-010` | `QV-017`, `QV-022`, `QV-029`, `QV-031` | Backend Vitest + E2E | 高 |
 
-### `TC-040` — Main queue and DLQ configuration
+### `TC-040` — Main queue と DLQ の設定
 
-- Preconditions and data: Isolated Compose environment with `task-created-events` and `task-created-events-dlq` initialized using the approved policy.
-- Steps:
-  1. Read the main queue attributes.
-  2. Read the DLQ attributes.
-- Expected result (derived from `CR-003-AC-003`): Main queue attributes match `maxReceiveCount=3` and `VisibilityTimeout=10`; redrive target is `task-created-events-dlq`; DLQ retention is `MessageRetentionPeriod=1209600`.
-- Cleanup: No shared resource mutation; use the isolated Compose project.
-- Evidence: Returned SQS queue attributes and redrive policy.
+- 前提条件とデータ: 承認済み方針に従い `task-created-events` と `task-created-events-dlq` を初期化した分離 Compose 環境。
+- 手順:
+  1. main queue の属性を取得する。
+  2. DLQ の属性を取得する。
+- 期待結果 (`CR-003-AC-003` に基づく): main queue 属性は `maxReceiveCount=3`、`VisibilityTimeout=10` と一致し、redrive 先は `task-created-events-dlq`、DLQ の保持期間は `MessageRetentionPeriod=1209600` である。
+- クリーンアップ: 共有リソースを変更せず、分離 Compose project を使用する。
+- 証跡: 取得した SQS queue 属性と redrive policy。
 
-### `TC-041` — Transient failure followed by retry success
+### `TC-041` — 一時障害後の再試行成功
 
-- Preconditions and data: Unique task and deterministic Vitest-only worker runner; inject failure on receive 1 and success on receive 2. The injection mechanism must not be shipped as production code.
-- Steps:
-  1. Deliver the event and inject one processing failure.
-  2. Observe `retrying` and invoke the next delivery using a bounded test runner.
-  3. Allow the subsequent processing attempt to succeed and inspect the persisted status.
-- Expected result (derived from `CR-003-AC-002`): The first failure changes persisted/API status to `retrying`; the second attempt records persisted/API status `processed` and is acknowledged only after the successful state write.
-- Cleanup: Remove only the test task and isolated fake/queue state.
-- Evidence: Attempt count/order, API and DynamoDB state transitions, and worker test output.
+- 前提条件とデータ: 一意なタスクと決定的な Vitest 専用 worker runner。受信 1 回目で障害を注入し、2 回目で成功させる。注入機構を本番コードに含めない。
+- 手順:
+  1. イベントを配信し、処理障害を 1 回注入する。
+  2. `retrying` を観測し、期限付き test runner で次の配信を実行する。
+  3. 次の処理試行を成功させ、保存された状態を確認する。
+- 期待結果 (`CR-003-AC-002` に基づく): 初回失敗で保存値/API 状態が `retrying` に変わる。2 回目の試行では保存値/API 状態が `processed` となり、状態の書き込み成功後にのみメッセージが確認応答される。
+- クリーンアップ: テストタスクと分離された fake/queue 状態だけを削除する。
+- 証跡: 試行回数/順序、API と DynamoDB の状態遷移、worker テスト出力。
 
-### `TC-042` — Retry exhaustion routes event to DLQ
+### `TC-042` — 再試行上限後の DLQ 移動
 
-- Preconditions and data: Isolated main queue/DLQ configured with the approved redrive policy; unique task; injected failure on all three receives, without changing production runtime behavior.
-- Steps:
-  1. Cause processing to fail on every delivery.
-  2. Poll the main queue/DLQ and event-status API until redrive and terminal state are observable or the bounded deadline expires.
-  3. Verify the event is no longer available from the main queue and is present in the DLQ.
-- Expected result (derived from `CR-003-AC-003`): On receive 3 the worker writes `eventStatus=dlq` before returning an unacknowledged failure; SQS redrive moves the message to `task-created-events-dlq` after visibility expiration.
-- Cleanup: Delete the test DLQ message and task; delete only isolated queues if the emulator test environment is disposable.
-- Evidence: Receive count, DLQ message identity, main-queue absence, and persisted/API `dlq` status.
-- Limitation: If the `dlq` DynamoDB update itself fails, SQS may still redrive the message while task status remains `retrying`; this is an accepted residual risk.
+- 前提条件とデータ: 承認済み redrive policy を設定した分離 main queue/DLQ、一意なタスク、本番実行時の動作を変えない 3 回すべての受信での障害注入。
+- 手順:
+  1. 配信のたびに処理を失敗させる。
+  2. redrive と終端状態が観測できるか期限が切れるまで、main queue/DLQ と event-status API をポーリングする。
+  3. イベントが main queue から取得できず、DLQ に存在することを確認する。
+- 期待結果 (`CR-003-AC-003` に基づく): 3 回目の受信時に、worker は未確認の失敗を返す前に `eventStatus=dlq` を書き込む。visibility の期限後に SQS redrive がメッセージを `task-created-events-dlq` に移動する。
+- クリーンアップ: テスト DLQ メッセージとタスクを削除する。emulator テスト環境を破棄できる場合も、分離 queue のみを削除する。
+- 証跡: 受信回数、DLQ メッセージ識別子、main queue に存在しないこと、保存/API の `dlq` 状態。
+- 制約: `dlq` の DynamoDB 更新自体が失敗すると、タスク状態が `retrying` のままでも SQS がメッセージを redrive する場合がある。これは許容済みの残存リスク。
 
-### `TC-043` — Duplicate event is idempotent
+### `TC-043` — 重複イベントの冪等性
 
-- Preconditions and data: A task with a unique event and a test runner capable of delivering the same message more than once, including a duplicate after successful processing.
-- Steps:
-  1. Process the event successfully.
-  2. Redeliver the identical event and poll the task status.
-  3. Verify any observable processing effect/idempotency record and message acknowledgment behavior.
-- Expected result (derived from `CR-003-AC-004`): The effective event processing occurs at most once; duplicate delivery is safely acknowledged, does not create duplicate state/effects, and does not regress the successful status.
-- Cleanup: Delete the test task and isolated delivery state.
-- Evidence: Duplicate deliveries, durable idempotency state or effect count, and final task status.
-- Expected persisted idempotency evidence: `processedEventIds` on the task item contains the event ID once; duplicate delivery does not append another copy or regress `processed`.
+- 前提条件とデータ: 一意なイベントを持つタスク。同じメッセージを複数回 (正常処理後の重複を含む) 配信できるテスト runner。
+- 手順:
+  1. イベントを正常に処理する。
+  2. 同一イベントを再配信し、タスク状態をポーリングする。
+  3. 観測可能な処理効果/冪等性記録とメッセージ確認応答の動作を確認する。
+- 期待結果 (`CR-003-AC-004` に基づく): 実質的なイベント処理は最大 1 回だけ行われる。重複配信は安全に確認応答され、状態や効果を重複させず、成功状態を後退させない。
+- クリーンアップ: テストタスクと分離された配信状態を削除する。
+- 証跡: 重複配信、永続化された冪等性状態または効果の件数、最終タスク状態。
+- 保存済み冪等性の証拠: タスクアイテムの `processedEventIds` にイベント ID が 1 回だけ含まれる。重複配信で ID が追加されず、`processed` 状態も後退しない。
 
-### `TC-044` — E2E event status visibility
+### `TC-044` — E2E でのイベント状態表示
 
-- Preconditions and data: Isolated E2E environment, authenticated user, unique task.
-- Steps:
-  1. Create a task in the browser and verify its event status updates by bounded polling.
-  2. Verify the task list and event-status API show the same final state.
-- Expected result (derived from `CR-003-AC-001`): The normal real-queue flow eventually displays `processed`; retry/DLQ failure injection is restricted to Vitest.
-- Cleanup: Delete only test-created tasks/messages.
-- Evidence: Playwright assertions and JUnit/HTML artifacts.
+- 前提条件とデータ: 分離 E2E 環境、認証済みユーザー、一意なタスク。
+- 手順:
+  1. ブラウザーでタスクを作成し、期限付きポーリングでイベント状態が更新されることを確認する。
+  2. タスク一覧と event-status API が同じ最終状態を示すことを確認する。
+- 期待結果 (`CR-003-AC-001` に基づく): 実 queue を使う通常フローが最終的に `processed` を表示する。再試行/DLQ の障害注入は Vitest に限定する。
+- クリーンアップ: テストで作成したタスク/メッセージのみを削除する。
+- 証跡: Playwright の assertion と JUnit/HTML 成果物。
 
-### `TC-045` — Regression of TC-018 through TC-039
+### `TC-045` — TC-018 から TC-039 までの回帰
 
-- Preconditions and data: Existing isolated Compose test environment with test data isolation.
-- Steps:
-  1. Run the entire backend Vitest suite, including CR-003 worker cases.
-  2. Run all Playwright E2E cases, including `TC-018`–`TC-039`.
-- Expected result: No existing failing test is removed, skipped, weakened, or given an unapproved expected result. The established queue-unavailable behavior remains unchanged unless explicitly approved otherwise.
-- Cleanup: Existing per-test cleanup.
-- Evidence: Exact commands, outcomes, and failures/fixes in `TR-007`.
+- 前提条件とデータ: テストデータを分離した既存の Compose テスト環境。
+- 手順:
+  1. CR-003 worker ケースを含む backend Vitest suite 全体を実行する。
+  2. `TC-018`–`TC-039` を含む Playwright E2E ケースをすべて実行する。
+- 期待結果: 既存の失敗テストを削除・skip・弱体化せず、未承認の期待結果を設定しない。別途明示的に承認されない限り、確立済みの queue 利用不可時の動作を変更しない。
+- クリーンアップ: 既存のテストごとのクリーンアップを行う。
+- 証跡: 正確なコマンド、結果、失敗と修正を `TR-007` に記録する。
 
-## Coverage and gaps
+## カバレッジと不足
 
-- Covered concerns: normal processing, retry and eventual success, receive-limit redrive, DLQ visibility, duplicate delivery, status observability, and regression.
-- Retry count, delay, DLQ, idempotency, status, enqueue-failure, and test-injection policy decisions are recorded in [CR-003](../requirements/change-analysis-cr-003.md).
-- Emulator support for SQS redrive policy and DLQ operations is not established by the current baseline. Verify it directly; do not replace AWS Emulator with another service if unsupported.
-- At-most-once behavior applies to the current DynamoDB event-processing effect; future events must use unique event IDs and the same conditional state-update convention.
-- Residual risk: if the terminal DynamoDB status update fails immediately before redrive, DLQ message presence and API `eventStatus` can disagree; no repair mechanism is in scope.
-- Not covered: transactional outbox for task persistence/enqueue, send-accepted/response-lost recovery, production AWS fidelity, and manual DLQ replay.
+- 対象に含む品質上の懸念: 通常処理、再試行と最終成功、受信回数上限による redrive、DLQ の可視性、重複配信、状態の観測性、回帰。
+- 再試行回数・遅延、DLQ、冪等性、状態、enqueue 失敗、テスト用障害注入の方針判断は [CR-003](../requirements/change-analysis-cr-003.md) に記録する。
+- 現在の基準では SQS redrive policy と DLQ 操作への emulator 対応が確立していない。直接検証し、非対応の場合に AWS Emulator を別サービスへ置き換えない。
+- 最大 1 回の処理保証は現在の DynamoDB イベント処理効果に適用する。将来のイベントにも一意なイベント ID と同じ conditional state-update 規約を使う必要がある。
+- 残存リスク: redrive 直前の DynamoDB 終端状態更新に失敗した場合、DLQ のメッセージ存在と API の `eventStatus` が食い違う可能性がある。修復機構は対象外。
+- 対象外: タスク保存/enqueue の transactional outbox、送信受理後に応答を失った場合の回復、本番 AWS との忠実性、手動 DLQ 再処理。

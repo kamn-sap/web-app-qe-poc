@@ -1,6 +1,6 @@
 ---
 name: test-design
-description: Design traceable tests from approved specifications and applicable quality viewpoints before implementation.
+description: 実装前に、承認済み仕様と該当する品質観点に基づいて追跡可能なテストを設計する。
 ---
 
 # テスト設計

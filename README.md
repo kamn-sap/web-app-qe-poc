@@ -1,4 +1,4 @@
-# 🧪 Web Application Quality Engineering PoC  
+# 🧪 Web アプリケーション品質エンジニアリング PoC
   
 > 📖 **このリポジトリは何？**  
 > 既存システムの仕様を起点に、**変更要求 → テスト設計 → 実装 → 検証 → PR作成** までを AI（GitHub Copilot）が支援し、**人間のレビューで品質を保証する**仕組みを検証する PoC です。  
@@ -16,7 +16,7 @@
   
 v1.0.0 のベースラインは確定済みです。Phase 4 の改善サイクル3件を完了し、Phase 5 の運用評価レポートを作成しました。Phase 5 は人間レビューと未決定事項の判断が残っているため進行中です。
 
-| Phase | 状態 | 根拠 |
+| フェーズ | 状態 | 根拠 |
 |---|---|---|
 | Phase 0 — プロジェクト基盤 | ✅ 完了 | Instructions、Skills、Templates を整備 |
 | Phase 1 — アプリ v1.0 | ✅ 完了 | `v1.0.0` タグでベースライン確定 |
@@ -32,8 +32,8 @@ v1.0.0 のベースラインは確定済みです。Phase 4 の改善サイク�
   
 | コンポーネント | 構成 |
 |---|---|
-| 🖥️ Frontend | React / TypeScript / Vite |
-| ⚙️ Backend / Worker | Node.js 26 / TypeScript |
+| 🖥️ フロントエンド | React / TypeScript / Vite |
+| ⚙️ バックエンド / ワーカー | Node.js 26 / TypeScript |
 | 🗄️ データベース | DynamoDB Local |
 | ☁️ AWS 連携 | AWS Emulator（S3 / SQS 互換） |
 | 🐳 実行環境 | Docker Compose（ホストへの Node.js インストール不要） |

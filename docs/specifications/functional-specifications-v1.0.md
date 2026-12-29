@@ -1,8 +1,8 @@
 # 機能仕様書 v1.0
 
-- Version: 1.0
-- Revision: CR-003
-- Status: Draft（人間レビュー・承認前。FUNC-009/010 実連携は [TR-003](../operations/aws-emulator-f009-f010-test-results.md) で検証済み）
+- バージョン: 1.0
+- 改訂: CR-003
+- 状態: 下書き（人間レビュー・承認前。FUNC-009/010 の実連携は [TR-003](../operations/aws-emulator-f009-f010-test-results.md) で検証済み）
 - 関連要件: [REQ-001〜REQ-010](../requirements/requirements-v1.0.md)
 - API: [OpenAPI 1.1.0（v1.0 baseline revision）](../architecture/api-specification-v1.0.yaml)
 - データ: [DynamoDB 設計 v1.0](../architecture/database-design-v1.0.md)
@@ -13,7 +13,7 @@
 
 ## 改訂履歴
 
-| Revision | Date | Change |
+| 改訂 | 日付 | 変更内容 |
 | --- | --- | --- |
 | CR-001 | 2026-12-28 | `FUNC-011` タスク優先度、単一フィルター、既存データ互換を追加。 |
 | CR-002 | 2026-12-28 | `FUNC-009` 新規添付を最大5 MiB・指定4 Content-Type に制限。 |

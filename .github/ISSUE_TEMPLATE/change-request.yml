@@ -1,5 +1,5 @@
-name: Change request
-description: Propose a traceable change to the PoC application or its quality process.
+name: 変更要求
+description: PoC アプリケーションまたは品質プロセスへの変更を、追跡可能な形で提案します。
 title: "[Change] "
 labels:
   - change-request
@@ -7,46 +7,46 @@ body:
   - type: markdown
     attributes:
       value: |
-        Describe the requested outcome and how it can be accepted. Link approved specifications where possible; unresolved behavior must be recorded as a question, not guessed.
+        変更したい内容と受入条件を記述してください。可能であれば承認済み仕様へのリンクを記載してください。未決定の振る舞いは推測せず、質問として記録してください。
   - type: input
     id: change-id
     attributes:
-      label: Change request ID
-      description: Assign and record the CR-ID that will be used in change analysis, test design, and the pull request.
+      label: 変更要求 ID
+      description: 変更分析、テスト設計、pull request で使用する CR-ID を割り当てて記録してください。
       placeholder: CR-006
     validations:
       required: true
   - type: textarea
     id: background
     attributes:
-      label: Background and problem
-      description: Why is this change needed?
-      placeholder: Current situation and user impact
+      label: 背景と課題
+      description: なぜこの変更が必要ですか？
+      placeholder: 現状と利用者への影響
     validations:
       required: true
   - type: textarea
     id: requested-change
     attributes:
-      label: Requested change
-      description: What should change? Include relevant REQ-* or FUNC-* IDs.
+      label: 変更内容
+      description: 何を変更しますか？関連する REQ-* または FUNC-* の ID を記載してください。
     validations:
       required: true
   - type: textarea
     id: acceptance-criteria
     attributes:
-      label: Acceptance criteria
-      description: State observable outcomes, including relevant normal and failure cases.
+      label: 受入基準
+      description: 関連する正常系・失敗系を含め、観測可能な結果を記述してください。
       placeholder: |
-        - [ ] Given ..., when ..., then ...
+        - [ ] 〜のとき、〜を行うと、〜となる
     validations:
       required: true
   - type: textarea
     id: quality-impact
     attributes:
-      label: Quality and test considerations
-      description: Known QV-* IDs, risks, compatibility, security, performance, or recovery concerns.
+      label: 品質・テスト上の考慮事項
+      description: 該当する QV-*、リスク、互換性、セキュリティ、性能、復旧に関する懸念を記載してください。
   - type: textarea
     id: references
     attributes:
-      label: References and open questions
-      description: Link specifications and record decisions that need clarification.
+      label: 参照資料と未解決の質問
+      description: 仕様へのリンクを記載し、確認が必要な判断事項を記録してください。

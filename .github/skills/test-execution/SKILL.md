@@ -1,6 +1,6 @@
 ---
 name: test-execution
-description: Run the checks applicable to a change and record reproducible results and failure evidence.
+description: 変更に必要な検査を実行し、再現可能な結果と失敗の証跡を記録する。
 ---
 
 # テスト実行

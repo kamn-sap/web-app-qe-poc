@@ -1,19 +1,19 @@
 # Phase 1 変更分析
 
 - 変更 ID: `PHASE1-V1.0`
-- 依頼: タスク管理 Web アプリ v1.0 と仕様書群の作成
+- 依頼: タスク管理 Web アプリ v1.0 と仕様書群を作成する
 - 日付: 2026-12-27
-- 状態: Draft
+- 状態: 下書き
 - 要件: [requirements-v1.0.md](./requirements-v1.0.md)
 - 機能仕様: [functional-specifications-v1.0.md](../specifications/functional-specifications-v1.0.md)
 - テスト設計: [TD-002](../test-design/v1.0-test-design.md)
-- PR: [#2](https://github.com/kamn-sap/web-app-qe-poc/pull/2)（Draft）
+- PR: [#2](https://github.com/kamn-sap/web-app-qe-poc/pull/2)（草案）
 
 > 履歴スナップショット: 以下の S3/SQS 未確認事項は PR #2 時点の記録です。現在の対応状況は [AWS Emulator 変更分析](./change-analysis-aws-emulator-f009-f010.md) と [TR-003](../operations/aws-emulator-f009-f010-test-results.md) を参照してください。PR #2 の当時の判断・結果は変更しません。
 
 ## 背景と変更
 
-Phase 0 ではアプリの技術・要件・AWS 連携方式が未確定だった。本依頼でスタック、F001〜F010、データ所有者制約、Compose、仕様書・テスト設計・実行記録の作成が指定された。Phase 1 の文書は人間レビュー前の Draft とする。
+Phase 0 ではアプリの技術・要件・AWS 連携方式が未確定だった。本依頼でスタック、F001〜F010、データ所有者制約、Compose、仕様書・テスト設計・実行記録の作成が指定された。Phase 1 の文書は人間レビュー前の草案とする。
 
 作業依頼者は次の v1.0 暫定値を承認した: タイトル1〜120文字、説明は任意で最大2,000文字、タイトル・説明の大文字小文字を区別しない部分一致検索、seed 資格情報は環境変数で供給、タスクごとに複数添付可、各添付最大10 MiB・形式制限なし、作成イベントをワーカーが処理して処理済み状態を API から参照可能。
 
@@ -33,7 +33,7 @@ Phase 0 ではアプリの技術・要件・AWS 連携方式が未確定だっ�
 - 要件: `REQ-001`〜`REQ-009`
 - 機能: `FUNC-001`〜`FUNC-010`
 - 品質観点: `QV-001`、`QV-002`、`QV-008`、`QV-011`、`QV-012`、`QV-017`、`QV-019`、`QV-021`、`QV-022`、`QV-029`、`QV-031`
-- 対象仕様: v1.0 requirements、functional specifications、architecture、OpenAPI、database design、AWS integration、test design
+- 対象仕様: v1.0 要件、機能仕様、アーキテクチャ、OpenAPI、データベース設計、AWS 連携、テスト設計
 - 回帰領域: 認証 cookie、利用者別アクセス制御、入力検証、DynamoDB データ整合性、AWS 連携エラー、Compose 起動・seed
 
 ## 既存方針との整合・差分

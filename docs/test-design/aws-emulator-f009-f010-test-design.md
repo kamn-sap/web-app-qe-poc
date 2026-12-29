@@ -1,94 +1,94 @@
-# AWS Emulator F009/F010 test design
+# AWS Emulator F009/F010 テスト設計
 
-- Design ID: `TD-003`
-- Change request: `AWS-EMULATOR-F009-F010`
-- Status: Draft
-- Requirements: `REQ-002`, `REQ-005`, `REQ-006`, `REQ-007`
-- Functions: `FUNC-004`, `FUNC-006`, `FUNC-009`, `FUNC-010`
-- Quality viewpoints: `QV-008`, `QV-017`, `QV-019`, `QV-021`, `QV-022`, `QV-029`, `QV-031`
-- Related specifications: [requirements v1.0](../requirements/requirements-v1.0.md), [functional specifications v1.0](../specifications/functional-specifications-v1.0.md), [AWS integration v1.0](../architecture/aws-integration-v1.0.md), [TD-002](./v1.0-test-design.md)
+- 設計 ID: `TD-003`
+- 変更要求: `AWS-EMULATOR-F009-F010`
+- 状態: 草案
+- 要件: `REQ-002`、`REQ-005`、`REQ-006`、`REQ-007`
+- 機能: `FUNC-004`、`FUNC-006`、`FUNC-009`、`FUNC-010`
+- 品質観点: `QV-008`、`QV-017`、`QV-019`、`QV-021`、`QV-022`、`QV-029`、`QV-031`
+- 関連仕様: [要件 v1.0](../requirements/requirements-v1.0.md)、[機能仕様 v1.0](../specifications/functional-specifications-v1.0.md)、[AWS 連携 v1.0](../architecture/aws-integration-v1.0.md)、[TD-002](./v1.0-test-design.md)
 
-## Scope and strategy
+## 範囲と方針
 
-- In scope: Compose startup and AWS resource initialization; real S3 attachment upload, download, and delete; real SQS send/receive/worker processing; bounded event-status polling; stopped-emulator failure behavior; existing backend regressions.
-- Out of scope: AWS IAM/security verification, production service fidelity, retry/DLQ/idempotency guarantees, partial-success compensation, load testing, and browser E2E. The approved v1.0 specification does not define their acceptance criteria.
-- Test layers: Compose environment/integration, API integration via Vitest and smoke script, and one controlled service-outage run.
-- Environment and isolation: dedicated Compose services and test tasks/files with UUID-based names; execute in a disposable local test environment. The emulator's in-memory state is not persistent. Tests delete their own tasks and attachments; do not remove existing volumes or unrelated files.
-- Async: poll the event status endpoint for up to 30 seconds at 200 ms intervals; a fixed sleep or deadline expiry is not a pass.
-- Evidence: exact commands and exit codes, Compose service state, observed API statuses/content, worker outcome, emulator/backend logs on failure, source commit SHA, and any failed attempt/fix in `TR-003`.
+- 対象範囲: Compose 起動と AWS resource 初期化、実際の S3 添付 upload/download/delete、実際の SQS send/receive/worker 処理、期限付きイベント状態ポーリング、emulator 停止時の失敗動作、既存 backend 回帰。
+- 対象外: AWS IAM/セキュリティ検証、本番 service との忠実性、再試行/DLQ/冪等性の保証、部分成功の補償、負荷テスト、browser E2E。承認済み v1.0 仕様にはこれらの受入基準が定義されていない。
+- テスト層: Compose 環境/結合、Vitest と smoke script による API 結合、制御されたサービス停止の 1 回実行。
+- 環境と分離: 専用 Compose service と UUID ベースの一意なタスク/ファイル名を使い、破棄可能なローカルテスト環境で実行する。emulator のメモリ内状態は永続化されない。テスト自身のタスクと添付を削除し、既存 volume や無関係なファイルは削除しない。
+- 非同期処理: イベント状態 endpoint を 200 ms 間隔、最大 30 秒でポーリングする。固定 sleep や期限切れを合格としない。
+- 証跡: 正確なコマンドと終了コード、Compose service 状態、観測した API status/content、worker の結果、失敗時の emulator/backend log、source commit SHA、失敗した試行と修正を `TR-003` に記録する。
 
-## Test conditions
+## テスト条件
 
-| Condition | Requirement (`REQ-*`) | Quality viewpoint (`QV-*`) | Risk / rationale |
+| 条件 | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | リスク / 根拠 |
 | --- | --- | --- | --- |
-| Compose readiness and idempotent creation of required bucket and queue | `REQ-007` | `QV-029`, `QV-031` | App/worker must not start before S3/SQS resources are usable. |
-| Attachment upload, byte-exact download, delete, metadata removal, and post-delete `404` | `REQ-005` | `QV-008`, `QV-021`, `QV-022`, `QV-031` | Verify actual S3 compatibility, authorization boundary, and DynamoDB/S3 observable consistency for the success path. |
-| Task creation event and worker processing to `processed` | `REQ-006` | `QV-008`, `QV-017`, `QV-031` | Verify actual SQS send/receive/delete and persisted event state without fixed sleeps. |
-| S3 outage during upload | `REQ-005` | `QV-019`, `QV-022` | Dependency outage must produce `503`, not a generic error or success-shaped response. |
-| SQS outage during task registration | `REQ-006` | `QV-019`, `QV-022` | Preserve the saved task and expose `eventStatus=failed`. |
-| Existing F001–F008 behavior and API smoke regressions | `REQ-001`–`REQ-004`, `REQ-007` | `QV-021`, `QV-022`, `QV-031` | New dependencies and Compose startup must not regress core application behavior. |
+| Compose 起動準備完了と必要な bucket/queue の冪等作成 | `REQ-007` | `QV-029`, `QV-031` | S3/SQS resource が利用可能になる前に app/worker を起動しない。 |
+| 添付 upload、同一バイト列の download、delete、メタデータ削除、削除後の `404` | `REQ-005` | `QV-008`, `QV-021`, `QV-022`, `QV-031` | 成功経路で実際の S3 互換性、認可境界、DynamoDB/S3 の観測可能な整合性を確認する。 |
+| タスク作成イベントと worker による `processed` までの処理 | `REQ-006` | `QV-008`, `QV-017`, `QV-031` | 固定 sleep を使わず、実際の SQS send/receive/delete と永続イベント状態を確認する。 |
+| upload 中の S3 停止 | `REQ-005` | `QV-019`, `QV-022` | 依存先停止時は汎用エラーや成功形式の応答ではなく `503` を返す。 |
+| タスク登録中の SQS 停止 | `REQ-006` | `QV-019`, `QV-022` | 保存済みタスクを維持し、`eventStatus=failed` を示す。 |
+| 既存 F001–F008 動作と API smoke の回帰 | `REQ-001`–`REQ-004`, `REQ-007` | `QV-021`, `QV-022`, `QV-031` | 新しい依存先と Compose 起動によりアプリケーションの中核動作が後退しないことを確認する。 |
 
-## Test cases
+## テストケース
 
-| Test ID | Design (`TD-*`) | Requirement (`REQ-*`) | Quality viewpoint (`QV-*`) | Layer | Priority |
+| テスト ID | 設計 (`TD-*`) | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | 層 | 優先度 |
 | --- | --- | --- | --- | --- | --- |
-| `TC-012` | `TD-003` | `REQ-007` | `QV-029`, `QV-031` | Compose/integration | High |
-| `TC-013` | `TD-003` | `REQ-005` | `QV-008`, `QV-021`, `QV-022`, `QV-031` | API/integration | High |
-| `TC-014` | `TD-003` | `REQ-006` | `QV-008`, `QV-017`, `QV-031` | API/integration | High |
-| `TC-015` | `TD-003` | `REQ-005` | `QV-019`, `QV-022` | API/integration | High |
-| `TC-016` | `TD-003` | `REQ-006` | `QV-019`, `QV-022` | API/integration | High |
-| `TC-017` | `TD-003` | `REQ-001`–`REQ-004`, `REQ-007` | `QV-021`, `QV-022`, `QV-031` | Vitest/API smoke | High |
+| `TC-012` | `TD-003` | `REQ-007` | `QV-029`, `QV-031` | Compose/結合 | 高 |
+| `TC-013` | `TD-003` | `REQ-005` | `QV-008`, `QV-021`, `QV-022`, `QV-031` | API/結合 | 高 |
+| `TC-014` | `TD-003` | `REQ-006` | `QV-008`, `QV-017`, `QV-031` | API/結合 | 高 |
+| `TC-015` | `TD-003` | `REQ-005` | `QV-019`, `QV-022` | API/結合 | 高 |
+| `TC-016` | `TD-003` | `REQ-006` | `QV-019`, `QV-022` | API/結合 | 高 |
+| `TC-017` | `TD-003` | `REQ-001`–`REQ-004`, `REQ-007` | `QV-021`, `QV-022`, `QV-031` | Vitest/API smoke | 高 |
 
-### `TC-012` — Compose readiness and AWS resource initialization
+### `TC-012` — Compose 起動準備と AWS resource 初期化
 
-- Preconditions and data: Docker/Compose available; disposable test environment.
-- Steps: Run `docker compose config --quiet`, then `docker compose up --build -d`; inspect `docker compose ps` and initializer logs. Repeat startup without deleting the emulator volume.
-- Expected result: Frontend, backend, worker, DynamoDB Local, and AWS Emulator become available; bucket `task-attachments` and queue `task-created-events` are initialized; a repeated initialization succeeds without destructive errors.
-- Cleanup: Stop only this change's Compose project after evidence collection; preserve unrelated data and volumes.
-- Evidence: Compose config, service health/state, initializer output, and exact package/image build result.
+- 前提条件とデータ: Docker/Compose が利用でき、破棄可能なテスト環境である。
+- 手順: `docker compose config --quiet` を実行してから `docker compose up --build -d` を実行する。`docker compose ps` と initializer log を確認する。emulator volume を削除せずに起動を繰り返す。
+- 期待結果: frontend、backend、worker、DynamoDB Local、AWS Emulator が利用可能になり、bucket `task-attachments` と queue `task-created-events` が初期化される。破壊的エラーなく再初期化できる。
+- クリーンアップ: 証跡収集後、この変更用 Compose project のみを停止し、無関係なデータや volume は保持する。
+- 証跡: Compose config、service health/state、initializer 出力、正確な package/image build 結果。
 
-### `TC-013` — S3 attachment lifecycle
+### `TC-013` — S3 添付ライフサイクル
 
-- Preconditions and data: Authenticated owner, owned task, AWS Emulator initialized; unique binary content and filename.
-- Steps: Attempt a 5 MiB + 1 byte upload with a permitted Content-Type; upload permitted attachments; download one and compare exact bytes/content type; delete both; query task and try downloading a deleted attachment. `TD-006` adds exact 5 MiB acceptance and Content-Type allowlist cases.
-- Expected result: Oversized upload returns `400` without creating metadata; both valid uploads return `201`; downloaded bytes/content type match; each delete returns `204`; metadata is removed and subsequent download returns `404`.
-- Cleanup: Delete the task and any remaining test attachment.
-- Evidence: API status/body, content hash/size, and test cleanup outcome.
+- 前提条件とデータ: 認証済み所有者、所有タスク、初期化済み AWS Emulator、一意な binary content と filename。
+- 手順: 許可 Content-Type で 5 MiB + 1 byte の upload を試す。許可添付を upload し、1 件を download してバイト列/content type を完全一致で比較する。両方を delete し、タスクを query して削除済み添付の download を試す。`TD-006` で 5 MiB ちょうどの許可と Content-Type allowlist のケースを追加する。
+- 期待結果: サイズ超過 upload はメタデータを作らず `400` を返す。有効な 2 件は `201` を返す。download のバイト列/content type が一致し、各 delete は `204`、メタデータは削除され、後続 download は `404` を返す。
+- クリーンアップ: タスクと残存テスト添付を削除する。
+- 証跡: API status/body、content hash/size、テスト cleanup の結果。
 
-### `TC-014` — SQS event processing
+### `TC-014` — SQS イベント処理
 
-- Preconditions and data: Authenticated owner, AWS Emulator and worker ready.
-- Steps: Register a uniquely titled task; poll `GET /api/tasks/{taskId}/events` every 200 ms for at most 30 seconds.
-- Expected result: Task registration succeeds and status reaches `processed` before deadline; worker acknowledges the processed message. Pending at deadline is failure.
-- Cleanup: Delete the test task.
-- Evidence: API response, observed status/time sequence, and relevant worker log.
+- 前提条件とデータ: 認証済み所有者、AWS Emulator と worker が起動済み。
+- 手順: 一意なタイトルのタスクを登録し、`GET /api/tasks/{taskId}/events` を 200 ms 間隔、最大 30 秒でポーリングする。
+- 期待結果: タスク登録が成功し、期限前に状態が `processed` となる。worker は処理済みメッセージを確認応答する。期限時点で pending なら失敗。
+- クリーンアップ: テストタスクを削除する。
+- 証跡: API 応答、観測した状態/時系列、関連 worker log。
 
-### `TC-015` — S3 outage
+### `TC-015` — S3 停止
 
-- Preconditions and data: Running backend and DynamoDB Local; stop only `aws-emulator` using Compose after the services have become ready; authenticated user and owned task.
-- Steps: Upload a file while the emulator is stopped.
-- Expected result: HTTP `503`, dependency-unavailable error, and no successful attachment response/metadata.
-- Cleanup: Restore `aws-emulator`; remove the test task after dependencies recover.
-- Evidence: stop/start commands and exit codes, API status/body, and backend log.
+- 前提条件とデータ: backend と DynamoDB Local が稼働し、service 起動準備後に Compose で `aws-emulator` のみ停止する。認証済みユーザーと所有タスクを使う。
+- 手順: emulator 停止中にファイルを upload する。
+- 期待結果: HTTP `503` と依存先利用不可 error を返し、添付成功応答/メタデータは作成されない。
+- クリーンアップ: `aws-emulator` を復旧し、依存先回復後にテストタスクを削除する。
+- 証跡: stop/start command と終了コード、API status/body、backend log。
 
-### `TC-016` — SQS outage
+### `TC-016` — SQS 停止
 
-- Preconditions and data: Running backend and DynamoDB Local; stop only `aws-emulator` while backend remains available; authenticated user.
-- Steps: Register a task; query its event-status endpoint.
-- Expected result: Task is saved (`201`); response and status endpoint expose `eventStatus=failed`/`failed`. DynamoDB failure is not expected and must not be reported as a pass.
-- Cleanup: Restore `aws-emulator`; delete the test task.
-- Evidence: stop/start commands and exit codes, task/status responses, backend log.
+- 前提条件とデータ: backend と DynamoDB Local が稼働し、backend を利用可能なまま `aws-emulator` のみ停止する。認証済みユーザーを使う。
+- 手順: タスクを登録し、そのイベント状態 endpoint を query する。
+- 期待結果: タスクは保存され (`201`)、応答と状態 endpoint は `eventStatus=failed`/`failed` を示す。DynamoDB failure は想定されず、成功扱いで報告しない。
+- クリーンアップ: `aws-emulator` を復旧し、テストタスクを削除する。
+- 証跡: stop/start command と終了コード、タスク/状態の応答、backend log。
 
-### `TC-017` — Existing backend and smoke regressions
+### `TC-017` — 既存 backend と smoke の回帰
 
-- Preconditions and data: All Compose dependencies ready; disposable local test environment.
-- Steps: Run `docker compose run --rm backend npm test`, backend typecheck, frontend build, and `docker compose exec backend npm run smoke:api`.
-- Expected result: Existing functional tests pass without weakening expectations; Vitest and the API smoke exercise successful S3/SQS paths against AWS Emulator; the smoke script reports failures on API, worker, or dependency errors.
-- Cleanup: Remove only UUID-based test data created by the suite/smoke.
-- Evidence: Exact command outputs and exit codes in `TR-003`.
+- 前提条件とデータ: Compose の依存先すべてが起動し、破棄可能なローカルテスト環境である。
+- 手順: `docker compose run --rm backend npm test`、backend typecheck、frontend build、`docker compose exec backend npm run smoke:api` を実行する。
+- 期待結果: 既存の機能テストは期待値を弱めず成功する。Vitest と API smoke は AWS Emulator を使った S3/SQS 成功経路を検証する。smoke script は API、worker、依存先の失敗を報告する。
+- クリーンアップ: suite/smoke が作成した UUID ベースのテストデータのみ削除する。
+- 証跡: 正確な command 出力と終了コードを `TR-003` に記録する。
 
-## Coverage and gaps
+## カバレッジと不足
 
-- Covered concerns: success/failure, persistence, integration interoperability, task ownership regression, service startup/readiness, and observable error/state behavior.
-- Not covered: performance, security testing, IAM policy behavior, emulator/AWS equivalence beyond exercised operations, retry/DLQ/duplicate delivery, and S3/DynamoDB partial-failure recovery. No acceptance criteria for these are approved in v1.0.
-- Open questions: package release pinning; retry/DLQ/idempotency and visibility-timeout policies; compensation for S3/DynamoDB partial success. Track in the change analysis and PR; do not infer decisions.
+- 対象に含む品質上の懸念: 成功/失敗、永続化、連携互換性、タスク所有者の回帰、サービス起動/準備完了、観測可能なエラー/状態動作。
+- 対象外: 性能、セキュリティ検査、IAM policy 動作、検証した操作を超える emulator/AWS の同等性、再試行/DLQ/重複配信、S3/DynamoDB 部分障害からの回復。v1.0 でこれらの受入基準は承認されていない。
+- 未決事項: package release の pinning、再試行/DLQ/冪等性と visibility-timeout の方針、S3/DynamoDB 部分成功の補償。変更分析と PR に記録し、判断を推測しない。

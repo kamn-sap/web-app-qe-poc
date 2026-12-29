@@ -1,28 +1,28 @@
-# Test design
+# テスト設計
 
-- Design ID: `TD-001`
-- Change request / Issue:
-- Status: Draft / In review / Approved
-- Related requirements (`REQ-*`):
-- Related functions (`FUNC-*`):
-- Quality viewpoints (`QV-*`):
+- 設計 ID: `TD-001`
+- 変更要求 / Issue:
+- 状態: 下書き / レビュー中 / 承認済み
+- 関連要件 (`REQ-*`):
+- 関連機能 (`FUNC-*`):
+- 品質観点 (`QV-*`):
 
-## Scope and strategy
+## 範囲と方針
 
-- In scope:
-- Out of scope and rationale:
-- Test layers (unit / integration / API / E2E / non-functional):
-- Environment and test-data isolation:
-- Evidence to collect:
+- 対象範囲:
+- 対象外とその理由:
+- テスト層（単体 / 結合 / API / E2E / 非機能）:
+- 環境とテストデータの分離:
+- 取得する証跡:
 
-## Test conditions
+## テスト条件
 
-| Condition | Requirement (`REQ-*`) | Quality viewpoint (`QV-*`) | Risk / rationale |
+| 条件 | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | リスク・理由 |
 | --- | --- | --- | --- |
 |  |  |  |  |
 
-## Coverage and gaps
+## 網羅性と不足
 
-- Covered concerns:
-- Uncovered concerns and rationale:
-- Open questions:
+- 網羅する懸念:
+- 未網羅の懸念とその理由:
+- 未解決の質問:
