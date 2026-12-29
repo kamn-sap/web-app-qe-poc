@@ -1,24 +1,24 @@
-# Operations evaluation
+# 運用評価
 
-- Cycle:
-- Change request / PR:
-- Evaluation period:
-- Evaluators:
+- サイクル:
+- 変更要求 / PR:
+- 評価期間:
+- 評価者:
 
-| Measure | Result | Evidence / method | Notes |
+| 評価項目 | 結果 | 証跡 / 方法 | 備考 |
 | --- | --- | --- | --- |
-| Requirements analysis time |  |  |  |
-| Test-design quality |  |  |  |
-| Test-case suitability |  |  |  |
-| Copilot implementation / correction iterations |  |  |  |
-| CI success rate |  |  |  |
-| Review findings |  |  |  |
-| Time from change to re-review |  |  |  |
-| Specification / implementation consistency |  |  |  |
+| 要件分析に要した時間 |  |  |  |
+| テスト設計の品質 |  |  |  |
+| テストケースの妥当性 |  |  |  |
+| Copilot による実装・修正の反復回数 |  |  |  |
+| CI 成功率 |  |  |  |
+| レビュー指摘 |  |  |  |
+| 変更から再レビューまでの時間 |  |  |  |
+| 仕様と実装の整合性 |  |  |  |
 
-## Findings
+## 評価結果
 
-- What worked:
-- Issues and evidence:
-- Improvement actions:
-- Owner and target cycle:
+- うまくいったこと:
+- 課題と証跡:
+- 改善アクション:
+- 担当者と目標サイクル:

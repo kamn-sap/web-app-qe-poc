@@ -1,57 +1,57 @@
-# AWS Emulator F009/F010 change analysis
+# AWS Emulator F009/F010 変更分析
 
-- Change ID: `AWS-EMULATOR-F009-F010`
-- Request: Add AWS Emulator integration and verify F009/F010
-- Date: 2026-12-27
-- Status: Draft
-- Requirements: `REQ-002`, `REQ-005`, `REQ-006`, `REQ-007`
-- Functions: `FUNC-004`, `FUNC-006`, `FUNC-009`, `FUNC-010`
-- Related specifications: [requirements v1.0](./requirements-v1.0.md), [functional specifications v1.0](../specifications/functional-specifications-v1.0.md), [AWS integration v1.0](../architecture/aws-integration-v1.0.md), [TD-002](../test-design/v1.0-test-design.md)
+- 変更 ID: `AWS-EMULATOR-F009-F010`
+- 依頼: AWS Emulator 連携を追加し、F009/F010 を検証する
+- 日付: 2026-12-27
+- 状態: 下書き
+- 要件: `REQ-002`, `REQ-005`, `REQ-006`, `REQ-007`
+- 機能: `FUNC-004`, `FUNC-006`, `FUNC-009`, `FUNC-010`
+- 関連仕様: [要件 v1.0](./requirements-v1.0.md)、[機能仕様 v1.0](../specifications/functional-specifications-v1.0.md)、[AWS 連携 v1.0](../architecture/aws-integration-v1.0.md)、[TD-002](../test-design/v1.0-test-design.md)
 
-## Background and problem
+## 背景と課題
 
-The v1.0 application has S3 and SQS SDK clients with endpoint injection, but Compose does not start those dependencies. `TR-002` records F009 upload/download/delete and F010 worker processing as unverified. The attachment error path also needs to translate an S3 transport/service failure to the specified `503`, rather than the generic `500`.
+v1.0 アプリケーションには endpoint を注入できる S3 / SQS SDK client があるが、Compose では依存サービスを起動していない。`TR-002` では F009 の upload/download/delete と F010 の worker 処理を未検証として記録している。また、添付ファイルのエラー処理では、S3 の通信・サービス障害を一般的な `500` ではなく、仕様で定めた `503` に変換する必要がある。
 
-AWS's official [`aws/aws-emulator` README](https://github.com/aws/aws-emulator) and [AWS Emulator User Guide](https://docs.aws.amazon.com/emulator/latest/userguide/what-is-service.html) confirm an AWS API emulator; its [Docker guide](https://docs.aws.amazon.com/emulator/latest/userguide/getting-started-docker.html) requires building an image from AWS's published package because AWS does not publish a prebuilt image. The [fidelity guide](https://docs.aws.amazon.com/emulator/latest/userguide/fidelity.html) describes per-operation support and gaps. Compose integration will use the existing S3/SQS endpoint variables, the emulator-generated TLS certificate and credentials, and a one-shot resource initializer.
+AWS 公式の [`aws/aws-emulator` README](https://github.com/aws/aws-emulator) と [AWS Emulator User Guide](https://docs.aws.amazon.com/emulator/latest/userguide/what-is-service.html) では、AWS API emulator であることが確認できる。[Docker guide](https://docs.aws.amazon.com/emulator/latest/userguide/getting-started-docker.html) によると、AWS は事前ビルド済みイメージを公開していないため、AWS が公開する package からイメージを build する必要がある。[fidelity guide](https://docs.aws.amazon.com/emulator/latest/userguide/fidelity.html) には、操作ごとのサポート状況と制約が記載されている。Compose 連携では、既存の S3/SQS endpoint 変数、emulator が生成する TLS 証明書と認証情報、一度だけ実行するリソース初期化処理を使用する。
 
-## Requested change and acceptance criteria
+## 変更内容と受入基準
 
-| ID | Given / condition | When / action | Then / observable outcome |
+| ID | 前提・条件 | 操作・契機 | 期待結果・観測可能な結果 |
 | --- | --- | --- | --- |
-| AC-001 | Docker Compose and its build prerequisites are available. | `docker compose up --build -d` starts the stack. | Frontend, backend, worker, DynamoDB Local, and AWS Emulator start; the initializer creates bucket `task-attachments` and queue `task-created-events` before backend/worker use them. |
-| AC-002 | An authenticated user owns a task and AWS Emulator is healthy. | Upload, download, then delete an attachment through the API. | S3-backed content round-trips byte-for-byte; delete returns `204`, removes attachment metadata, and subsequent access returns `404`. |
-| AC-003 | AWS Emulator and worker are healthy. | Register a task and query event status with bounded polling. | The event is sent to SQS, processed by the worker, and the API reports `processed` before the polling deadline. |
-| AC-004 | AWS Emulator is stopped while the application remains running. | Upload an attachment and register a task. | Upload returns `503` without a success-shaped attachment response; task registration remains successful with `eventStatus=failed` visible from the status API. |
-| AC-005 | The changed backend and Compose are used. | Run the existing Vitest suite and API smoke script. | Existing regression checks remain valid and both scripts exercise the S3/SQS success paths against the running emulator; the smoke script also supports the stopped-emulator failure check. |
-| AC-006 | The implementation and test run are complete. | Update specifications and operations evidence. | AWS integration, F009/F010 verification status, and `TR-003` accurately describe the actual environment, commands, commit SHA, outcomes, failures, and fixes. |
-| AC-007 | Any limit or behavior remains unspecified by the v1.0 documents. | Prepare the PR. | Record it as an open decision; do not select a substitute emulator or invent retry, DLQ, or partial-success guarantees. |
+| AC-001 | Docker Compose とビルド前提条件が利用可能である。 | `docker compose up --build -d` で stack を起動する。 | フロントエンド、バックエンド、worker、DynamoDB Local、AWS Emulator が起動する。初期化処理はバックエンド/worker が利用する前に bucket `task-attachments` と queue `task-created-events` を作成する。 |
+| AC-002 | 認証済み利用者がタスクを所有し、AWS Emulator が正常である。 | API 経由で添付をアップロード、ダウンロード、削除する。 | S3 に保存した内容をバイト単位で同じ内容として取得できる。削除は `204` を返し、添付メタデータを削除し、その後のアクセスは `404` となる。 |
+| AC-003 | AWS Emulator と worker が正常である。 | タスクを登録し、期限付きポーリングでイベント状態を確認する。 | イベントが SQS に送信され、worker によって処理され、ポーリング期限までに API が `processed` を返す。 |
+| AC-004 | アプリケーションの実行中に AWS Emulator を停止する。 | 添付をアップロードし、タスクを登録する。 | 添付アップロードは成功したように見える応答を返さず `503` となる。タスク登録は成功し、状態 API から `eventStatus=failed` を確認できる。 |
+| AC-005 | 変更後の backend と Compose を使用する。 | 既存の Vitest suite と API smoke script を実行する。 | 既存の回帰確認が引き続き有効で、両 script が起動中の emulator に対する S3/SQS 正常系を検証する。smoke script では emulator 停止時の失敗も確認できる。 |
+| AC-006 | 実装とテスト実行が完了している。 | 仕様と運用証跡を更新する。 | AWS 連携、F009/F010 の検証状態、`TR-003` に、実際の環境、コマンド、commit SHA、結果、失敗、修正が正確に記録されている。 |
+| AC-007 | v1.0 文書で制限や振る舞いが未定義である。 | PR を準備する。 | 未決定事項として記録し、代替 emulator を選定したり、retry、DLQ、部分成功の保証を新たに定めたりしない。 |
 
-## Traceability and impact
+## トレーサビリティと影響
 
-- Requirements: affected `REQ-005`, `REQ-006`, `REQ-007`; regression `REQ-002`; unchanged `REQ-001`, `REQ-003`, `REQ-004`, `REQ-008`, `REQ-009`.
-- Functions: affected `FUNC-009`, `FUNC-010`; related regression `FUNC-004`, `FUNC-006`; `FUNC-001`–`FUNC-003`, `FUNC-005`, `FUNC-007`, `FUNC-008` unchanged.
-- Interfaces/data: preserve S3/SQS endpoint injection and API contracts; provision `task-attachments` and `task-created-events`; task attachment metadata and `eventStatus` retain their v1.0 shapes.
-- Quality viewpoints: `QV-008` interoperability, `QV-017` faultlessness, `QV-019` fault tolerance, `QV-021` confidentiality, `QV-022` integrity, `QV-029` analysability, `QV-031` testability.
-- Affected artifacts: Compose, AWS/overall architecture, API and database descriptions, F009/F010 functional-specification verification notes, requirement constraints, test designs, backend attachment error mapping, Vitest/API smoke tests, and a new `TR-003`.
-- Regression areas: Compose readiness/initialization, Node.js TLS trust, DynamoDB persistence, user/task ownership checks, task deletion, event-state transitions, test cleanup.
+- 要件: 影響あり `REQ-005`、`REQ-006`、`REQ-007`。回帰確認対象 `REQ-002`。変更なし `REQ-001`、`REQ-003`、`REQ-004`、`REQ-008`、`REQ-009`。
+- 機能: 影響あり `FUNC-009`、`FUNC-010`。関連する回帰確認対象 `FUNC-004`、`FUNC-006`。変更なし `FUNC-001`〜`FUNC-003`、`FUNC-005`、`FUNC-007`、`FUNC-008`。
+- インターフェース/データ: S3/SQS endpoint の注入と API 契約を維持する。`task-attachments` と `task-created-events` を用意し、タスク添付メタデータと `eventStatus` は v1.0 の形式を維持する。
+- 品質観点: `QV-008` 相互運用性、`QV-017` 無欠陥性、`QV-019` フォールトトレランス、`QV-021` 機密性、`QV-022` 完全性、`QV-029` 分析可能性、`QV-031` テスト容易性。
+- 影響する成果物: Compose、AWS/全体アーキテクチャ、API とデータベースの説明、F009/F010 機能仕様の検証記録、要件の制約、テスト設計、backend の添付エラー変換、Vitest/API smoke test、新規 `TR-003`。
+- 回帰確認領域: Compose の起動準備・初期化、Node.js TLS 信頼設定、DynamoDB 永続化、利用者/タスク所有権確認、タスク削除、イベント状態遷移、テスト後のクリーンアップ。
 
-## Official documentation review
+## 公式文書の確認
 
-- AWS Emulator is an official AWS project and supports modeled AWS APIs; an unimplemented API returns HTTP `501` (`NotImplemented`).
-- The official Docker guide says AWS does not publish a prebuilt image; build from its Linux package and set the container bind address to `0.0.0.0`.
-- The official SDK guide uses a single HTTPS endpoint, generated per-run SigV4 credentials, and a generated CA certificate; S3 requests must use path-style addressing with an IP endpoint. The app already uses path-style S3 requests. Compose must inject the emulator credentials and trust its CA without changing the SDK connection mechanism.
-- Emulator resources are in memory and are lost when the emulator stops. Telemetry is enabled by default; the Compose service will disable it.
+- AWS Emulator は AWS の公式プロジェクトで、モデル化された AWS API をサポートする。未実装 API は HTTP `501` (`NotImplemented`) を返す。
+- 公式 Docker guide によると、AWS は事前ビルド済みイメージを公開していない。Linux package から build し、コンテナーの bind address を `0.0.0.0` に設定する。
+- 公式 SDK guide では単一の HTTPS endpoint、実行ごとに生成される SigV4 認証情報と CA 証明書を使う。S3 request では IP endpoint と path-style addressing が必要である。アプリケーションはすでに path-style S3 request を使用している。SDK 接続方式を変えずに、Compose から emulator の認証情報を渡して CA を信頼させる。
+- Emulator のリソースはメモリ上にあり、emulator 停止時に失われる。Telemetry は既定で有効なため、Compose service では無効化する。
 
-## Open questions and constraints
+## 未解決の質問と制約
 
-| Question / constraint | Impact if unresolved | Decision / owner |
+| 質問・制約 | 未解決の場合の影響 | 判断・担当者 |
 | --- | --- | --- |
-| What exact AWS Emulator package release should be pinned for future reproducible builds? The official Docker instructions currently download `LTS/latest`. | A later image rebuild may use a newer emulator build. The selected official package is documented; release pinning is a follow-up decision. | Open; project owner |
-| What retry, dead-letter queue, duplicate-event/idempotency, and visibility-timeout guarantees are required? | This change verifies the existing one-message success behavior and explicit enqueue failure only; it does not establish delivery guarantees. | Open; requirements owner |
-| What compensation is required if S3 object mutation succeeds but DynamoDB metadata mutation fails? | A partial operation can leave an orphaned object or stale metadata; current v1.0 acceptance criteria do not define recovery. | Open; requirements owner |
-| AWS Emulator explicitly is not a security-testing or production service, and it does not evaluate AWS IAM policies. | Passing these integration checks does not verify IAM policy behavior, production fidelity, or security. | Constraint; test owner |
-| AWS Emulator keeps S3/SQS resources only in memory. | Restarting the emulator loses the bucket's contents and queue messages; the initializer recreates the bucket and queue, but does not restore file/task data. | Constraint; operations owner |
+| 今後の再現可能な build に向けて、AWS Emulator package のどの release を固定するか。現在の公式 Docker 手順は `LTS/latest` を取得する。 | 後日のイメージ再 build で、より新しい emulator build が使われる可能性がある。選択した公式 package は記録済みで、release の固定は今後の判断事項。 | 未決定; プロジェクト責任者 |
+| どの retry、dead-letter queue、重複イベント/冪等性、visibility timeout の保証が必要か。 | この変更では既存の単一メッセージ正常系と明示的な enqueue 失敗だけを検証し、配信保証は定めない。 | 未決定; 要件責任者 |
+| S3 object の変更成功後に DynamoDB metadata の変更が失敗した場合、どのような補償が必要か。 | 部分的な処理により孤立 object または古い metadata が残り得る。現行 v1.0 の受入基準は復旧方法を定義していない。 | 未決定; 要件責任者 |
+| AWS Emulator はセキュリティテストや本番環境向けではなく、AWS IAM policy も評価しない。 | この連携検査に合格しても、IAM policy の動作、本番環境との忠実性、セキュリティは検証できない。 | 制約; テスト責任者 |
+| AWS Emulator は S3/SQS リソースをメモリ上だけに保持する。 | emulator の再起動で bucket の内容と queue message が失われる。初期化処理は bucket と queue を再作成するが、ファイル/タスクデータは復元しない。 | 制約; 運用責任者 |
 
-## Verification approach
+## 検証方針
 
-Use [TD-003](../test-design/aws-emulator-f009-f010-test-design.md): Compose initialization, API-level S3 upload/download/delete, bounded-poll SQS processing, and a real stopped-emulator failure check. Run the existing regression suite and frontend/backend checks as applicable. Record actual command output and the tested source commit in `TR-003`; report any unavailable test as not run.
+[TD-003](../test-design/aws-emulator-f009-f010-test-design.md) に従い、Compose 初期化、API レベルの S3 upload/download/delete、期限付きポーリングによる SQS 処理、emulator を実際に停止した場合の失敗を確認する。必要に応じて既存の回帰 suite と frontend/backend の検査を実行する。実際のコマンド出力と検証対象の source commit を `TR-003` に記録し、実行できない検査は未実行として報告する。

@@ -1,56 +1,56 @@
 # 変更分析
 
-- Change ID: `CR-005`
-- Request: GitHub Pages portal, project-status documentation, and uncovered quality-viewpoint assessment
-- Requester: User
-- Date: 2026-12-29
-- Status: Draft — human review pending
-- Baseline: `main` at `27b9c45`
-- Requirements: [requirements-v1.0.md](./requirements-v1.0.md)
-- API contract: [api-specification-v1.0.yaml](../architecture/api-specification-v1.0.yaml)
-- Quality viewpoints: [quality-viewpoints.yaml](../quality-model/quality-viewpoints.yaml)
-- Operations evaluation: [operations-evaluation-v1.md](../operations/operations-evaluation-v1.md)
+- 変更要求 ID: `CR-005`
+- 依頼: GitHub Pages portal、プロジェクト状況の文書化、未カバー品質観点の評価
+- 依頼者: User
+- 日付: 2026-12-29
+- 状態: 下書き — 人間レビュー前
+- 基準: `main` の `27b9c45`
+- 要件: [requirements-v1.0.md](./requirements-v1.0.md)
+- API 契約: [api-specification-v1.0.yaml](../architecture/api-specification-v1.0.yaml)
+- 品質観点: [quality-viewpoints.yaml](../quality-model/quality-viewpoints.yaml)
+- 運用評価: [operations-evaluation-v1.md](../operations/operations-evaluation-v1.md)
 
-## Background and problem
+## 背景と課題
 
-GitHub Pages has no Actions deployment workflow, and serving the repository as a website would expose the wrong presentation: dot-prefixed paths can be omitted by Jekyll, Markdown is not a project portal, and Mermaid source needs rendering. The README and plan still describe Phase 1 as future work even though the v1.0.0 baseline, three Phase 4 improvement cycles, and Phase 5 evaluation report now exist. The operations evaluation also identifies 25 quality subcharacteristics as uncovered, with `QV-004` and `QV-014` partially covered.
+GitHub Pages への Actions deployment workflow がない。また、リポジトリをそのまま website として公開すると、Jekyll によりドットで始まる path が省かれる可能性があり、Markdown は project portal として適切ではなく、Mermaid source の描画も必要となる。v1.0.0 baseline、Phase 4 の3つの改善サイクル、Phase 5 の評価レポートが存在するが、README と plan は Phase 1 を未実施として記述している。運用評価では、`QV-004` と `QV-014` が部分的にカバーされ、25の品質副特性が未カバーとして挙げられている。
 
-## Requested change
+## 変更内容
 
-1. Deploy a hand-curated static HTML portal to GitHub Pages from GitHub Actions. Deploy only on pushes to `main`; run the same build checks on pull requests without deploying. Link repository artifacts to GitHub `blob/main` pages and render Mermaid diagrams with the open-source Mermaid CDN library.
-2. Update the README and plan progress to match the repository and recorded reports. Preserve the plan as a v0.1 historical plan and show current progress separately.
-3. Classify every currently uncovered QV except partial `QV-004` and `QV-014` as automatable, review/static, or PoC out of scope, with rationale. Implement and execute traceable checks where an approved contract makes the expected result testable; document procedures and honest results for the remaining review/static items.
-4. Record test design and execution evidence, update the operations coverage assessment, and add new records to the test-design and operations indexes.
+1. 手作業で構成した静的 HTML portal を GitHub Actions から GitHub Pages に deployment する。`main` への push 時のみ公開し、pull request では公開せず同じ build check を実行する。リポジトリ成果物は GitHub の `blob/main` page にリンクし、open-source Mermaid CDN library で図を描画する。
+2. README と plan の進捗をリポジトリおよび記録済みレポートに合わせて更新する。plan は v0.1 の履歴計画として保持し、現在の進捗は別に示す。
+3. 部分的にカバーされる `QV-004` と `QV-014` を除き、現在未カバーの全 QV を自動化可能、レビュー/静的確認、PoC 対象外のいずれかに根拠付きで分類する。承認済み契約から期待結果を検証できる項目は、追跡可能な check を実装・実行する。残るレビュー/静的確認項目は手順と実際の結果を記録する。
+4. テスト設計と実行証跡を記録し、運用の網羅性評価を更新し、新しい記録を test-design と operations の index に追加する。
 
-## Acceptance criteria
+## 受入基準
 
-| ID | Given / condition | When / action | Then / observable outcome |
+| ID | 前提・条件 | 操作・契機 | 期待結果・観測可能な結果 |
 | --- | --- | --- | --- |
-| CR-005-AC-001 | A pull request changes the site | The Pages workflow runs | The site artifact and link/Mermaid checks build successfully; no deployment job runs. |
-| CR-005-AC-002 | A change is pushed to `main` | The Pages workflow runs | The same site build is uploaded and deployed through GitHub Pages with least-privilege Pages permissions. |
-| CR-005-AC-003 | A visitor opens the Pages root | The portal loads | It presents the project purpose, Phase 0–5 status, docs artifacts, and the latest operations evaluation; repository documents link to `https://github.com/kamn-sap/web-app-qe-poc/blob/main/...`, not Pages Markdown URLs. Mermaid source blocks render through the Mermaid CDN. |
-| CR-005-AC-004 | The site is checked locally | The documented local build and preview steps are followed | All portal file links resolve to existing repository files, the Mermaid script and block are present, and the page can be served locally without a generator dependency. |
-| CR-005-AC-005 | The project status is read | README and plan are opened | The v1.0.0 baseline and completed Phase 4 / recorded Phase 5 evaluation are explicit; Phase 0–5 statuses and current Node.js, DynamoDB Local, AWS Emulator, Docker Compose, and Playwright test instructions match the repository. Historical v0.1 planning content remains identifiable. |
-| CR-005-AC-006 | QV coverage is re-evaluated | Every currently uncovered QV except `QV-004` / `QV-014` is reviewed | Each is classified with rationale; automatable checks have `TD-009`, traceable `TC-*`, implementation, execution, and `TR-009`; review/static items have documented procedure and result; out-of-scope items have a reason. No new app contract is invented. |
-| CR-005-AC-007 | CR-005 results are recorded | The evaluation and artifact indexes are updated | The coverage counts and `QV-025` / `QV-034` results reflect evidence, and TD/TR/checklist records are discoverable in the README indexes. |
-| CR-005-AC-008 | The change is ready for review | A pull request is opened | It contains a Japanese plain-language summary, Mermaid, workstream completion table, traceability, test evidence, risks/open questions, review points, and AI attribution; it is not merged. |
+| CR-005-AC-001 | pull request で site を変更する | Pages workflow を実行する | site artifact と link/Mermaid check の build が成功し、deployment job は実行されない。 |
+| CR-005-AC-002 | `main` に変更を push する | Pages workflow を実行する | 同じ site build が upload され、必要最小限の Pages permission で GitHub Pages に deployment される。 |
+| CR-005-AC-003 | visitor が Pages root を開く | portal を読み込む | project の目的、Phase 0〜5 の状態、docs 成果物、最新の運用評価を表示する。リポジトリ文書への link は Pages の Markdown URL ではなく `https://github.com/kamn-sap/web-app-qe-poc/blob/main/...` に向き、Mermaid source は Mermaid CDN で描画される。 |
+| CR-005-AC-004 | site を local で確認する | 文書化された local build/preview 手順を実行する | portal 内の file link がすべて既存のリポジトリファイルを指し、Mermaid script と block があり、generator 依存なしで page を配信できる。 |
+| CR-005-AC-005 | project の状態を確認する | README と plan を開く | v1.0.0 baseline、完了した Phase 4、記録済みの Phase 5 評価が明示される。Phase 0〜5 の状態と Node.js、DynamoDB Local、AWS Emulator、Docker Compose、Playwright test の現行手順がリポジトリと一致し、v0.1 の過去計画も識別できる。 |
+| CR-005-AC-006 | QV 網羅性を再評価する | `QV-004` / `QV-014` 以外の未カバー QV をすべて確認する | 各項目が根拠付きで分類される。自動検査には `TD-009`、追跡可能な `TC-*`、実装、実行、`TR-009` がある。レビュー/静的項目には手順と結果が記録され、対象外には理由がある。新しい app 契約を作らない。 |
+| CR-005-AC-007 | CR-005 の結果を記録する | 評価と成果物 index を更新する | 網羅性件数と `QV-025` / `QV-034` の結果が証跡を反映し、TD/TR/checklist の記録を README index から確認できる。 |
+| CR-005-AC-008 | 変更をレビューに出せる状態である | pull request を開く | 平易な日本語の概要、Mermaid、作業領域の完了表、トレーサビリティ、テスト証跡、リスク/未解決事項、レビュー事項、AI による変更を含み、merge されていない。 |
 
-## Traceability and impact
+## トレーサビリティと影響
 
-- Related approved requirements:
-  - `REQ-001` and `FUNC-001`: test the documented login session-cookie contract and reject an unauthenticated/tampered session.
-  - `REQ-007`: verify the documented Docker Compose build/configuration path.
-  - The Pages workflow and project-documentation changes are repository tooling/documentation, not new application requirements.
-- Applicable quality viewpoints: `QV-003`, `QV-005`–`QV-007`, `QV-009`–`QV-010`, `QV-013`, `QV-015`–`QV-016`, `QV-018`, `QV-023`–`QV-028`, `QV-030`, `QV-032`–`QV-039`; `QV-025` and `QV-034` receive new automated evidence. `QV-004` and `QV-014` remain partial and are not re-scoped by this change.
-- Affected artifacts: site HTML and its checker, Pages workflow, README, plan, this analysis, `TD-009`, new coverage checklist and `TR-009`, the operations evaluation, and test-design/operations indexes.
-- Application API and data behavior are unchanged. Existing v1.0 API requirements and architecture remain authoritative.
-- Regression concerns: workflow event/permission conditions, GitHub blob links, Mermaid rendering, Compose build/config, login cookie flags and authentication failure contract, artifact-history links, and reported coverage counts.
+- 関連する承認済み要件:
+  - `REQ-001` と `FUNC-001`: 文書化された login session-cookie 契約を検証し、未認証/改ざん session を拒否する。
+  - `REQ-007`: 文書化された Docker Compose build/configuration 手順を検証する。
+  - Pages workflow とプロジェクト文書の変更はリポジトリの tooling/文書であり、新しいアプリケーション要件ではない。
+- 該当する品質観点: `QV-003`、`QV-005`〜`QV-007`、`QV-009`〜`QV-010`、`QV-013`、`QV-015`〜`QV-016`、`QV-018`、`QV-023`〜`QV-028`、`QV-030`、`QV-032`〜`QV-039`。`QV-025` と `QV-034` には新たな自動検査証跡を追加する。`QV-004` と `QV-014` は部分的な状態を維持し、この変更では範囲を変更しない。
+- 影響する成果物: site HTML と checker、Pages workflow、README、plan、本分析、`TD-009`、新しい網羅性 checklist と `TR-009`、運用評価、test-design/operations index。
+- アプリケーション API とデータの動作は変更しない。既存の v1.0 API 要件とアーキテクチャを正とする。
+- 回帰懸念: workflow event/permission 条件、GitHub blob link、Mermaid 描画、Compose build/config、login cookie flag と認証失敗契約、成果物履歴 link、報告する網羅性件数。
 
-## Open questions and constraints
+## 未解決の質問と制約
 
-| Question / constraint | Impact if unresolved | Decision / owner |
+| 質問・制約 | 未解決の場合の影響 | 判断・担当者 |
 | --- | --- | --- |
-| GitHub Pages deployment requires a successful `main` push workflow and repository Pages settings to permit Actions deployment. | The PR can verify the site artifact and workflow, but cannot prove the post-merge Pages URL is live. | Verify the deployment run and live URL after merge; repository administrator if settings need adjustment. |
-| Mermaid rendering depends on the third-party CDN being reachable by the visitor. | Offline visitors or CDN outages will see source rather than a rendered diagram. | Accepted by the requested CDN approach; no vendored dependency is added. |
-| Performance targets, resource/capacity limits, browser matrix, formal accessibility scope, audit requirements, and safety use cases remain unspecified in approved docs. | Those checks cannot have an approved pass/fail oracle. | Preserve as open review decisions; do not invent limits, policies, or product behavior. |
-| A GitHub Issue was not supplied. | No external issue link can be attributed. | `CR-005` is a repository-local tracking ID only. |
+| GitHub Pages deployment には、`main` push workflow の成功と Actions deployment を許可する repository Pages 設定が必要。 | PR では site artifact と workflow を検証できるが、merge 後の Pages URL が公開状態かは証明できない。 | merge 後に deployment run と公開 URL を確認する。設定変更が必要な場合は repository administrator が対応する。 |
+| Mermaid の描画には、visitor が third-party CDN に接続できる必要がある。 | offline 利用者や CDN 障害時は図が描画されず source が表示される。 | 要求された CDN 方式を採用し、dependency を vendoring しない。 |
+| 性能目標、resource/capacity 制限、browser matrix、正式な accessibility 範囲、audit 要件、安全利用事例は承認済み docs で未定義。 | 承認済みの合否基準がなく、検査結果を判定できない。 | レビュー時の未決定事項として維持し、制限・方針・製品動作を作り出さない。 |
+| GitHub Issue が提示されていない。 | 外部 Issue への link を記録できない。 | `CR-005` はリポジトリ内の追跡 ID のみ。 |

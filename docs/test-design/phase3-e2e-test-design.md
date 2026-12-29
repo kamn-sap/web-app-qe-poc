@@ -1,129 +1,129 @@
-# Phase 3 E2E test design
+# Phase 3 E2E テスト設計
 
-- Design ID: `TD-004`
-- Change request: `PHASE3-E2E-CI`
-- Status: Draft
-- Baseline: `v1.0.0`; application behavior and v1.0 specifications are out of scope.
-- Related designs: [TD-002](./v1.0-test-design.md), [TD-003](./aws-emulator-f009-f010-test-design.md)
-- Requirements: `REQ-001`–`REQ-009`
-- Functions: `FUNC-001`–`FUNC-010`
-- Quality viewpoints: `QV-001`, `QV-002`, `QV-008`, `QV-011`, `QV-012`, `QV-017`, `QV-021`, `QV-022`, `QV-029`, `QV-031`
-- Specifications: [requirements v1.0](../requirements/requirements-v1.0.md), [functional specifications v1.0](../specifications/functional-specifications-v1.0.md), [API v1.0](../architecture/api-specification-v1.0.yaml), [AWS integration v1.0](../architecture/aws-integration-v1.0.md)
+- 設計 ID: `TD-004`
+- 変更要求: `PHASE3-E2E-CI`
+- 状態: 草案
+- 基準: `v1.0.0`。アプリケーション動作と v1.0 仕様は対象外。
+- 関連設計: [TD-002](./v1.0-test-design.md)、[TD-003](./aws-emulator-f009-f010-test-design.md)
+- 要件: `REQ-001`–`REQ-009`
+- 機能: `FUNC-001`–`FUNC-010`
+- 品質観点: `QV-001`、`QV-002`、`QV-008`、`QV-011`、`QV-012`、`QV-017`、`QV-021`、`QV-022`、`QV-029`、`QV-031`
+- 仕様: [要件 v1.0](../requirements/requirements-v1.0.md)、[機能仕様 v1.0](../specifications/functional-specifications-v1.0.md)、[API v1.0](../architecture/api-specification-v1.0.yaml)、[AWS 連携 v1.0](../architecture/aws-integration-v1.0.md)
 
-## Scope and strategy
+## 範囲と方針
 
-- In scope: Playwright browser tests against the Docker Compose frontend; authentication, task CRUD/search/validation, owner scoping, attachment lifecycle under CR-002's 5 MiB / allowed Content-Type contract, and asynchronous event status; CI checks and failure evidence.
-- Out of scope: Changes to application code or v1.0 contracts; performance, accessibility/usability scoring, browser compatibility matrices, production AWS/IAM fidelity, and failure-recovery guarantees without approved acceptance criteria.
-- Test layers: E2E for user-visible workflows and browser-triggered attachment transfer; existing API/integration cases `TC-012`–`TC-017` remain the lower-layer coverage for emulator boundaries and service outages.
-- Environment: CI runs a Playwright container sharing the Compose frontend's network namespace and targets `http://localhost:5173` (Vite rejects the Compose service hostname by default); local execution may target a Compose frontend by default or a separately started frontend via `E2E_BASE_URL`.
-- Authentication: Use seed credentials supplied through the Compose environment. For owner isolation only, a test-only signed session for a distinct owner is created using the configured test JWT secret; it is not a second-user login test.
-- Test data: Generate a unique run marker per case, create only that case's tasks, and clean up those tasks through the authenticated API in teardown. Attachment cleanup is performed by deleting its owning task. The fixed seed task is not used or modified.
-- Asynchronous behavior: Wait for the task's `eventStatus` to become `processed` with a finite 30-second deadline; deadline expiry is a failure.
-- Observability: On failure retain screenshot, video, Trace, JUnit/HTML reports, and backend/worker Compose logs. Do not include credentials or file content in logs.
+- 対象範囲: Docker Compose frontend に対する Playwright browser test、認証、タスク CRUD/search/validation、所有者スコープ、CR-002 の 5 MiB/許可 Content-Type 契約に沿った添付ライフサイクル、非同期イベント状態、CI 検査と失敗証跡。
+- 対象外: アプリケーションコードや v1.0 契約の変更、承認済み受入基準のない性能・アクセシビリティ/ユーザビリティ評価、browser 互換性一覧、本番 AWS/IAM との忠実性、障害回復保証。
+- テスト層: ユーザーから見える操作とブラウザー起点の添付転送を E2E で確認する。既存 API/結合ケース `TC-012`–`TC-017` は emulator 境界とサービス停止時の下位層カバレッジとして維持する。
+- 環境: CI は Compose frontend と network namespace を共有する Playwright container を実行し、`http://localhost:5173` を対象にする (Vite は既定で Compose service hostname を拒否する)。ローカル実行では、既定の Compose frontend または `E2E_BASE_URL` で指定した別起動 frontend を対象にできる。
+- 認証: Compose 環境から渡される seed 資格情報を使う。所有者分離の検査に限り、設定済みテスト JWT secret で異なる所有者のテスト専用署名済み session を作成する。これは別ユーザーのログインテストではない。
+- テストデータ: ケースごとに一意な実行識別子を生成し、そのケースのタスクだけを作成して teardown 時に認証済み API から削除する。添付は所有タスクを削除して後処理する。固定 seed task は使用も変更もしない。
+- 非同期動作: タスクの `eventStatus` が `processed` になるまで、30 秒の期限を設けて待つ。期限切れは失敗とする。
+- 観測性: 失敗時は screenshot、video、Trace、JUnit/HTML report、backend/worker の Compose log を保持する。資格情報やファイル内容を log に含めない。
 
-## Test conditions
+## テスト条件
 
-| Condition | Requirement (`REQ-*`) | Function (`FUNC-*`) | Quality viewpoint (`QV-*`) | Risk / rationale |
+| 条件 | 要件 (`REQ-*`) | 機能 (`FUNC-*`) | 品質観点 (`QV-*`) | リスク / 根拠 |
 | --- | --- | --- | --- | --- |
-| Successful login, rejected credentials, and logout invalidating the session | `REQ-001` | `FUNC-001`, `FUNC-002` | `QV-021`, `QV-012` | Verify authentication state through the browser and protected application. |
-| Create, edit, and delete an owned task | `REQ-002`, `REQ-004`, `REQ-006` | `FUNC-004`–`FUNC-006` | `QV-001`, `QV-002`, `QV-022` | Verify visible state matches successful operations. |
-| Case-insensitive partial search of title and description | `REQ-003` | `FUNC-003`, `FUNC-007` | `QV-002`, `QV-021` | Search must remain owner-scoped and match the API/UI contract. |
-| Title and description valid/invalid length boundaries | `REQ-004` | `FUNC-008` | `QV-002`, `QV-012`, `QV-022` | Catch invalid acceptance and valid-value rejection in UI validation. |
-| Distinct owner cannot see or mutate another owner's task | `REQ-002` | `FUNC-003`, `FUNC-005`, `FUNC-006` | `QV-021`, `QV-022` | Prevent disclosure or unauthorized change through browser requests. |
-| Upload, download, and delete allowed attachment; reject disallowed type and file above 5 MiB | `REQ-005` | `FUNC-009` | `QV-008`, `QV-011`, `QV-021`, `QV-022` | Verify the browser flow reaches S3-compatible storage and preserves bytes under CR-002. |
-| Newly registered task reaches processed event state | `REQ-006` | `FUNC-004`, `FUNC-010` | `QV-008`, `QV-017`, `QV-031` | Verify observable asynchronous completion, not a fixed delay. |
-| Repeatable isolated execution and diagnosable failure | `REQ-007`–`REQ-009` | `FUNC-001`–`FUNC-010` | `QV-029`, `QV-031` | Ensure CI uses Compose services, unique test data, and retrievable evidence. |
+| ログイン成功、不正資格情報の拒否、logout による session 無効化 | `REQ-001` | `FUNC-001`, `FUNC-002` | `QV-021`, `QV-012` | ブラウザーと保護対象アプリケーションを通じて認証状態を確認する。 |
+| 所有タスクの作成・編集・削除 | `REQ-002`, `REQ-004`, `REQ-006` | `FUNC-004`–`FUNC-006` | `QV-001`, `QV-002`, `QV-022` | 成功した操作が画面状態に反映されることを確認する。 |
+| タイトルと説明の大文字小文字を区別しない部分検索 | `REQ-003` | `FUNC-003`, `FUNC-007` | `QV-002`, `QV-021` | 検索が所有者の範囲内にとどまり、API/UI 契約と一致することを確認する。 |
+| タイトル・説明の有効/無効な文字数境界 | `REQ-004` | `FUNC-008` | `QV-002`, `QV-012`, `QV-022` | UI 検証で不正値の受け入れと有効値の誤拒否を検出する。 |
+| 別の所有者が他人のタスクを参照・変更できない | `REQ-002` | `FUNC-003`, `FUNC-005`, `FUNC-006` | `QV-021`, `QV-022` | ブラウザー要求を通じた情報開示や未認可変更を防ぐ。 |
+| 許可された添付の upload/download/delete、未許可種類と 5 MiB 超ファイルの拒否 | `REQ-005` | `FUNC-009` | `QV-008`, `QV-011`, `QV-021`, `QV-022` | CR-002 に基づき、ブラウザーフローが S3 互換ストレージに到達し、バイト列を保持することを確認する。 |
+| 新規登録タスクが processed event 状態に到達する | `REQ-006` | `FUNC-004`, `FUNC-010` | `QV-008`, `QV-017`, `QV-031` | 固定待機ではなく、観測可能な非同期完了を確認する。 |
+| 再現可能な分離実行と診断可能な失敗 | `REQ-007`–`REQ-009` | `FUNC-001`–`FUNC-010` | `QV-029`, `QV-031` | CI が Compose service と一意なテストデータを使い、証跡を取得できることを確認する。 |
 
-## Test cases
+## テストケース
 
-| Test ID | Requirement (`REQ-*`) | Function (`FUNC-*`) | Quality viewpoint (`QV-*`) | Layer | Priority |
+| テスト ID | 要件 (`REQ-*`) | 機能 (`FUNC-*`) | 品質観点 (`QV-*`) | 層 | 優先度 |
 | --- | --- | --- | --- | --- | --- |
-| `TC-018` | `REQ-001` | `FUNC-001` | `QV-021` | E2E | High |
-| `TC-019` | `REQ-001` | `FUNC-001` | `QV-021`, `QV-012` | E2E | High |
-| `TC-020` | `REQ-001` | `FUNC-002` | `QV-021` | E2E | High |
-| `TC-021` | `REQ-002`, `REQ-004`, `REQ-006` | `FUNC-004`–`FUNC-006` | `QV-001`, `QV-002`, `QV-022` | E2E | High |
-| `TC-022` | `REQ-003` | `FUNC-003`, `FUNC-007` | `QV-002`, `QV-021` | E2E | High |
-| `TC-023` | `REQ-004` | `FUNC-008` | `QV-002`, `QV-012`, `QV-022` | E2E | High |
-| `TC-024` | `REQ-002` | `FUNC-003`, `FUNC-005`, `FUNC-006` | `QV-021`, `QV-022` | E2E | High |
-| `TC-025` | `REQ-005` | `FUNC-009` | `QV-008`, `QV-011`, `QV-021`, `QV-022` | E2E | High |
-| `TC-026` | `REQ-006` | `FUNC-004`, `FUNC-010` | `QV-008`, `QV-017`, `QV-031` | E2E | High |
+| `TC-018` | `REQ-001` | `FUNC-001` | `QV-021` | E2E | 高 |
+| `TC-019` | `REQ-001` | `FUNC-001` | `QV-021`, `QV-012` | E2E | 高 |
+| `TC-020` | `REQ-001` | `FUNC-002` | `QV-021` | E2E | 高 |
+| `TC-021` | `REQ-002`, `REQ-004`, `REQ-006` | `FUNC-004`–`FUNC-006` | `QV-001`, `QV-002`, `QV-022` | E2E | 高 |
+| `TC-022` | `REQ-003` | `FUNC-003`, `FUNC-007` | `QV-002`, `QV-021` | E2E | 高 |
+| `TC-023` | `REQ-004` | `FUNC-008` | `QV-002`, `QV-012`, `QV-022` | E2E | 高 |
+| `TC-024` | `REQ-002` | `FUNC-003`, `FUNC-005`, `FUNC-006` | `QV-021`, `QV-022` | E2E | 高 |
+| `TC-025` | `REQ-005` | `FUNC-009` | `QV-008`, `QV-011`, `QV-021`, `QV-022` | E2E | 高 |
+| `TC-026` | `REQ-006` | `FUNC-004`, `FUNC-010` | `QV-008`, `QV-017`, `QV-031` | E2E | 高 |
 
-### `TC-018` — Login success
+### `TC-018` — ログイン成功
 
-- Preconditions and data: Compose services are ready; seed credentials are available as environment variables.
-- Steps: Open the frontend, sign in with valid seed credentials.
-- Expected result: The task list is shown for the authenticated username.
-- Cleanup: Clear the browser context.
-- Evidence: Playwright result and failure artifacts.
+- 前提条件とデータ: Compose service が起動済みで、seed 資格情報を環境変数から利用できる。
+- 手順: frontend を開き、有効な seed 資格情報でログインする。
+- 期待結果: 認証済みユーザー名のタスク一覧が表示される。
+- クリーンアップ: browser context をクリアする。
+- 証跡: Playwright の結果と失敗時の成果物。
 
-### `TC-019` — Login failure
+### `TC-019` — ログイン失敗
 
-- Preconditions and data: Unauthenticated browser context.
-- Steps: Submit an invalid password for the configured seed username.
-- Expected result: Authentication is rejected and the task list is not shown.
-- Cleanup: Clear the browser context.
-- Evidence: Playwright result and failure artifacts.
+- 前提条件とデータ: 未認証の browser context。
+- 手順: 設定済み seed username に対して無効な password を送信する。
+- 期待結果: 認証が拒否され、タスク一覧は表示されない。
+- クリーンアップ: browser context をクリアする。
+- 証跡: Playwright の結果と失敗時の成果物。
 
-### `TC-020` — Logout
+### `TC-020` — ログアウト
 
-- Preconditions and data: Authenticated seed user.
-- Steps: Select logout, then attempt to reopen the protected task list in the same browser context.
-- Expected result: The login form is shown and protected task data is not available.
-- Cleanup: Clear the browser context.
-- Evidence: Playwright result and failure artifacts.
+- 前提条件とデータ: 認証済み seed user。
+- 手順: logout を選択し、同じ browser context で保護されたタスク一覧を再度開こうとする。
+- 期待結果: ログインフォームが表示され、保護されたタスクデータは利用できない。
+- クリーンアップ: browser context をクリアする。
+- 証跡: Playwright の結果と失敗時の成果物。
 
-### `TC-021` — Task CRUD
+### `TC-021` — タスク CRUD
 
-- Preconditions and data: Authenticated seed user; unique case marker.
-- Steps: Create a task, edit its title/description, then delete it and accept the application's confirmation.
-- Expected result: Each successful operation is reflected in the task list; deleted task is absent.
-- Cleanup: Delete any remaining task containing the unique marker using the authenticated API.
-- Evidence: Playwright result and failure artifacts.
+- 前提条件とデータ: 認証済み seed user、一意なケース識別子。
+- 手順: タスクを作成してタイトル/説明を編集し、アプリケーションの確認に同意して削除する。
+- 期待結果: 成功した各操作がタスク一覧に反映され、削除済みタスクは表示されない。
+- クリーンアップ: 認証済み API を使い、一意な識別子を含む残存タスクを削除する。
+- 証跡: Playwright の結果と失敗時の成果物。
 
-### `TC-022` — Task search
+### `TC-022` — タスク検索
 
-- Preconditions and data: Authenticated seed user; two unique tasks with distinct marker terms in title and description.
-- Steps: Search by title fragment, description fragment with different casing, and a non-matching term.
-- Expected result: Matching tasks appear for case-insensitive partial matches; the non-matching task is absent from results.
-- Cleanup: Delete both tasks using the authenticated API.
-- Evidence: Playwright result and failure artifacts.
+- 前提条件とデータ: 認証済み seed user、タイトルと説明に異なる識別語を持つ一意なタスク 2 件。
+- 手順: タイトルの一部、大小文字を変えた説明の一部、一致しない語で検索する。
+- 期待結果: 大文字小文字を区別しない部分一致のタスクが表示され、一致しないタスクは結果に含まれない。
+- クリーンアップ: 認証済み API を使って 2 件のタスクを削除する。
+- 証跡: Playwright の結果と失敗時の成果物。
 
-### `TC-023` — Input validation boundaries
+### `TC-023` — 入力検証の境界値
 
-- Preconditions and data: Authenticated seed user.
-- Steps: Submit title lengths 1, 120, 0 after trimming, and 121; submit empty, 2,000, and 2,001-code-point descriptions.
-- Expected result: Valid values are accepted; invalid values display validation errors and do not create tasks. These limits and trim/code-point rules come from `REQ-004` / `FUNC-008`.
-- Cleanup: Delete accepted tasks using the authenticated API.
-- Evidence: Playwright result and failure artifacts.
+- 前提条件とデータ: 認証済み seed user。
+- 手順: タイトルは 1、120、trim 後 0、121 文字を送信する。説明は空、2,000、2,001 code point を送信する。
+- 期待結果: 有効値は受理される。不正値では validation error が表示され、タスクは作成されない。上限と trim/code point の規則は `REQ-004` / `FUNC-008` に基づく。
+- クリーンアップ: 認証済み API を使って受理されたタスクを削除する。
+- 証跡: Playwright の結果と失敗時の成果物。
 
-### `TC-024` — Owner authorization boundary
+### `TC-024` — 所有者認可の境界
 
-- Preconditions and data: Create a task owned by the seed user. Create a second browser context with a test-only signed session whose owner ID is distinct from the seed user's ID.
-- Steps: As the second principal, load the list, then attempt to retrieve, edit, and delete the seed user's task.
-- Expected result: The other user's task is absent from the list; direct resource operations return `404`; the seed user's data remains unchanged.
-- Cleanup: Delete the task as its owner and clear both browser contexts.
-- Evidence: Playwright assertions and failure artifacts.
+- 前提条件とデータ: seed user が所有するタスクを作成する。seed user と異なる owner ID を持つテスト専用の署名済み session で 2 つ目の browser context を作成する。
+- 手順: 2 つ目の principal で一覧を開き、seed user のタスクの取得・編集・削除を試みる。
+- 期待結果: 他ユーザーのタスクは一覧に含まれない。直接のリソース操作は `404` を返し、seed user のデータは変更されない。
+- クリーンアップ: 所有者としてタスクを削除し、両方の browser context をクリアする。
+- 証跡: Playwright assertion と失敗時の成果物。
 
-### `TC-025` — Attachment lifecycle
+### `TC-025` — 添付のライフサイクル
 
-- Preconditions and data: Authenticated seed user; unique task; binary file with known bytes.
-- Steps: Upload a permitted Content-Type file no larger than 5 MiB, download it through the displayed attachment control and compare exact bytes, then delete it. Also submit a non-permitted Content-Type and a file of 5 MiB + 1 byte.
-- Expected result: The permitted file is listed and downloaded byte-for-byte, deletion removes it, and disallowed type/oversized files are rejected. Exact 5 MiB acceptance and API type enforcement are covered by `TD-006` / `TC-033`–`TC-036`.
-- Cleanup: Delete the task and any remaining attachments using the authenticated API.
-- Evidence: Playwright result, downloaded bytes comparison, and failure artifacts.
+- 前提条件とデータ: 認証済み seed user、一意なタスク、既知のバイト列を持つ binary file。
+- 手順: 5 MiB 以下で許可された Content-Type のファイルをアップロードし、画面の添付 control からダウンロードしてバイト列を完全一致で比較し、削除する。未許可 Content-Type と 5 MiB + 1 byte のファイルも送信する。
+- 期待結果: 許可ファイルが一覧表示され、同一バイト列でダウンロードされ、削除で取り除かれる。未許可種類/サイズ超過ファイルは拒否される。5 MiB ちょうどの許可と API の種類検証は `TD-006` / `TC-033`–`TC-036` で確認する。
+- クリーンアップ: 認証済み API を使ってタスクと残存添付を削除する。
+- 証跡: Playwright の結果、ダウンロードしたバイト列の比較、失敗時の成果物。
 
-### `TC-026` — Asynchronous event completion
+### `TC-026` — 非同期イベントの完了
 
-- Preconditions and data: Authenticated seed user; Compose worker and AWS Emulator are ready.
-- Steps: Create a uniquely named task and observe its event status with bounded polling for at most 30 seconds.
-- Expected result: The displayed state reaches `processed` before the deadline; timeout or `failed` is a test failure.
-- Cleanup: Delete the task using the authenticated API.
-- Evidence: Status observations, Playwright result, and backend/worker logs on failure.
+- 前提条件とデータ: 認証済み seed user、Compose worker と AWS Emulator が起動済み。
+- 手順: 一意な名前のタスクを作成し、最大 30 秒の期限付きポーリングでイベント状態を観測する。
+- 期待結果: 期限前に表示状態が `processed` となる。timeout または `failed` はテスト失敗。
+- クリーンアップ: 認証済み API を使ってタスクを削除する。
+- 証跡: 状態の観測結果、Playwright の結果、失敗時の backend/worker log。
 
-## Coverage, gaps, and open questions
+## カバレッジ、不足、未決事項
 
-- Covered: Primary browser workflows, form boundary validation, owner isolation at the signed-session authorization boundary, browser-mediated S3 attachment lifecycle, and visible asynchronous completion.
-- Existing lower-layer coverage retained: `TC-012`–`TC-017` in TD-003 cover Compose/AWS initialization, attachment lifecycle, dependency outages, API smoke, and backend regressions. CR-002 boundary/type expectations are in `TD-006`.
-- Not covered: A second user logging in with independent credentials; a second-account seed/provisioning interface is absent in the v1.0 contract, and application changes are prohibited. `TC-024` therefore validates authorization using a test-only signed principal and does not claim second-user authentication coverage.
-- Not covered: Performance, accessibility audit, cross-browser matrix, production AWS/IAM security, retry/DLQ/idempotency, and partial-failure recovery because v1.0 has no approved acceptance criteria for these concerns or the AWS Emulator does not provide production fidelity.
-- Open questions: Approve a supported test-only second-user provisioning/authentication mechanism if a true second-account login test is required; define performance/accessibility/browser-matrix acceptance criteria if those are required.
+- カバー範囲: 主要なブラウザー操作、フォーム入力境界、署名済み session による認可境界での所有者分離、ブラウザー経由の S3 添付ライフサイクル、画面から確認できる非同期完了。
+- 維持する既存の下位層カバレッジ: TD-003 の `TC-012`–`TC-017` は Compose/AWS 初期化、添付ライフサイクル、依存先停止、API smoke、backend 回帰を対象とする。CR-002 の境界/種類の期待値は `TD-006` に記載。
+- 対象外: 独立した資格情報での第 2 ユーザーログイン。v1.0 契約には第 2 アカウントの seed/provisioning interface がなく、アプリケーション変更は禁止されている。そのため `TC-024` はテスト専用署名 principal による認可のみを検証し、第 2 ユーザー認証を検証したとは主張しない。
+- 対象外: 性能、アクセシビリティ監査、複数 browser の組み合わせ、本番 AWS/IAM セキュリティ、再試行/DLQ/冪等性、部分障害回復。v1.0 に承認済み受入基準がないか、AWS Emulator が本番同等の忠実性を提供しないため。
+- 未決事項: 独立した第 2 アカウントのログインテストが必要な場合は、テスト専用の第 2 ユーザー作成/認証方法を承認する。性能/アクセシビリティ/browser 組み合わせが必要な場合は受入基準を定義する。

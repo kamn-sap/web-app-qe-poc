@@ -1,33 +1,33 @@
-# Change request
+# 変更要求
 
 - Issue:
-- Requester:
-- Date:
+- 依頼者:
+- 日付:
 
-## Background and problem
+## 背景と課題
 
-<!-- Current situation, user impact, and reason for the change. -->
+<!-- 現状、利用者への影響、変更が必要な理由を記載します。 -->
 
-## Requested change
+## 変更内容
 
-<!-- Describe the desired outcome; avoid prescribing implementation unless required. -->
+<!-- 実現したい結果を記載します。必要な場合を除き、実装方法は指定しないでください。 -->
 
-## Acceptance criteria
+## 受入基準
 
-| ID | Given / condition | When / action | Then / observable outcome |
+| ID | 前提・条件 | 操作・契機 | 期待結果・観測可能な結果 |
 | --- | --- | --- | --- |
 |  |  |  |  |
 
-## Traceability and impact
+## トレーサビリティと影響
 
-- Related requirements (`REQ-*`):
-- Related functions (`FUNC-*`):
-- Affected specifications:
-- Applicable quality viewpoints (`QV-*`):
-- Regression areas:
+- 関連要件 (`REQ-*`):
+- 関連機能 (`FUNC-*`):
+- 影響を受ける仕様:
+- 該当する品質観点 (`QV-*`):
+- 回帰確認領域:
 
-## Open questions and constraints
+## 未解決の質問と制約
 
-| Question / constraint | Impact if unresolved | Decision / owner |
+| 質問・制約 | 未解決の場合の影響 | 判断・担当者 |
 | --- | --- | --- |
 |  |  |  |

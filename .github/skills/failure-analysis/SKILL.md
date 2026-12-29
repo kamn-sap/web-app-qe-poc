@@ -1,6 +1,6 @@
 ---
 name: failure-analysis
-description: Triage a test or CI failure using reproducible evidence and identify its cause without masking it.
+description: 再現可能な証跡を用いてテストまたは CI の失敗を調査し、失敗を隠さず原因を特定する。
 ---
 
 # 失敗分析

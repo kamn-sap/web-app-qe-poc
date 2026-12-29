@@ -1,39 +1,39 @@
-# Test execution results
+# テスト実行結果
 
-- Result ID: `TR-007`
-- Execution date: 2026-12-29
-- Change request / PR: `CR-003` / [#7](https://github.com/kamn-sap/web-app-qe-poc/pull/7)
-- Environment and versions: isolated Docker Compose project `web-app-qe-poc-cr003`; AWS Emulator and DynamoDB Local; backend Node.js 26 / Vitest 3.2.4; Playwright 1.56.1
-- Tested implementation commit: `b88129062117e5625b4fa66befe17659a93ae151`
-- Test design: [TD-007](../test-design/cr-003-test-design.md)
-- Change analysis: [CR-003](../requirements/change-analysis-cr-003.md)
+- 実行 ID: `TR-007`
+- 実行日: 2026-12-29
+- 変更要求 / PR: `CR-003` / [#7](https://github.com/kamn-sap/web-app-qe-poc/pull/7)
+- 環境とバージョン: 分離 Docker Compose project `web-app-qe-poc-cr003`、AWS Emulator、DynamoDB Local、backend Node.js 26 / Vitest 3.2.4、Playwright 1.56.1
+- 検証した実装 commit: `b88129062117e5625b4fa66befe17659a93ae151`
+- テスト設計: [TD-007](../test-design/cr-003-test-design.md)
+- 変更分析: [CR-003](../requirements/change-analysis-cr-003.md)
 
-## Test cases
+## テストケース
 
-| Test ID (`TC-*`) | Status (pass / fail / not run) | Actual result | Evidence |
+| テスト ID (`TC-*`) | 状態 (成功 / 失敗 / 未実行) | 実際の結果 | 証跡 |
 | --- | --- | --- | --- |
-| `TC-040` | pass | Main queue visibility timeout is 10 seconds, redrive target is `task-created-events-dlq`, max receive count is 3, and DLQ retention is 1,209,600 seconds. | `backend/test/worker.test.ts` |
-| `TC-041` | pass | First failure exposed `retrying` through storage and API; second receive succeeded, persisted one event ID, exposed `processed`, and acknowledged. | Backend Vitest output |
-| `TC-042` | pass | Three failed receives were observed; status became `dlq`; AWS Emulator moved the message to the DLQ and the message was not acknowledged by the worker. | Backend Vitest output |
-| `TC-043` | pass | Redelivery of the same event was acknowledged without duplicating `processedEventIds` or regressing `processed`. | Backend Vitest output |
-| `TC-044` | pass | Playwright observed the real-queue task event reach `processed`; all 12 E2E cases passed. | Playwright output and session-local artifacts |
-| `TC-045` | pass | Full backend suite: 22 tests passed. Full E2E suite: 12 tests passed, including existing regression cases. | Backend Vitest and Playwright output |
+| `TC-040` | 成功 | Main queue の visibility timeout は 10 秒、redrive 先は `task-created-events-dlq`、最大受信回数は 3、DLQ 保持期間は 1,209,600 秒だった。 | `backend/test/worker.test.ts` |
+| `TC-041` | 成功 | 初回失敗は保存先と API で `retrying` として観測された。2 回目の受信が成功し、イベント ID が 1 件保存され、`processed` として返されて確認応答された。 | Backend Vitest 出力 |
+| `TC-042` | 成功 | 3 回の受信失敗を確認し、状態は `dlq` になった。AWS Emulator がメッセージを DLQ に移動し、worker は確認応答しなかった。 | Backend Vitest 出力 |
+| `TC-043` | 成功 | 同一イベントの再配信は確認応答され、`processedEventIds` の重複や `processed` からの状態後退はなかった。 | Backend Vitest 出力 |
+| `TC-044` | 成功 | Playwright で実 queue のタスクイベントが `processed` になることを確認し、E2E 12 ケースすべてが成功した。 | Playwright 出力と session 内成果物 |
+| `TC-045` | 成功 | Backend suite 全体で 22 tests、既存回帰を含む E2E suite 全体で 12 tests が成功した。 | Backend Vitest と Playwright の出力 |
 
-## Checks
+## 検査
 
-| Exact command / check | Exit status | Outcome | Output / artifact |
+| 正確なコマンド / 検査 | 終了 status | 結果 | 出力 / 成果物 |
 | --- | --- | --- | --- |
-| `docker compose -p web-app-qe-poc-cr003 -f compose.yaml -f /home/coco/.copilot/session-state/1ec0698e-1523-4423-8ec7-4febeeedee73/cr003-compose.override.yaml run --rm --build --no-deps backend sh -c 'npm run typecheck && npm test'` | 0 | Backend typecheck passed; 5 Vitest files and 22 tests passed. | Backend container output |
-| `docker compose -p web-app-qe-poc-cr003 -f compose.yaml -f /home/coco/.copilot/session-state/1ec0698e-1523-4423-8ec7-4febeeedee73/cr003-compose.override.yaml run --rm --build --no-deps frontend npm run build` | 0 | TypeScript project build and Vite production build passed. | Frontend container output |
-| `docker run --rm --network web-app-qe-poc-cr003_default -e E2E_BASE_URL=http://172.20.0.6:5173 -e SEED_USERNAME=demo -e SEED_PASSWORD=demo-password -e SEED_USER_ID=demo-user -e JWT_SECRET=local-development-only-secret-change-me -v /home/coco/.copilot/session-state/1ec0698e-1523-4423-8ec7-4febeeedee73/e2e-artifacts:/workspace/tests/e2e/artifacts web-app-qe-poc-cr003-e2e sh -c 'npm run typecheck && npm test'` | 0 | E2E TypeScript check passed; all 12 Playwright tests passed. | Playwright output; artifacts are session-local and not committed |
-| `git diff --cached --check` | 0 | No whitespace errors before the implementation commit. | Git output |
-| PR CI — [Test workflow](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52352290074), [Docs check](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52352289915) | 0 | Both checks passed on PR head `7186bf5`; Test workflow passed backend typecheck, frontend build, Compose validation, backend Vitest, API smoke, E2E typecheck, and Playwright E2E. | GitHub Actions logs |
+| `docker compose -p web-app-qe-poc-cr003 -f compose.yaml -f /home/coco/.copilot/session-state/1ec0698e-1523-4423-8ec7-4febeeedee73/cr003-compose.override.yaml run --rm --build --no-deps backend sh -c 'npm run typecheck && npm test'` | 0 | Backend typecheck が成功し、Vitest 5 files / 22 tests が成功。 | Backend container 出力 |
+| `docker compose -p web-app-qe-poc-cr003 -f compose.yaml -f /home/coco/.copilot/session-state/1ec0698e-1523-4423-8ec7-4febeeedee73/cr003-compose.override.yaml run --rm --build --no-deps frontend npm run build` | 0 | TypeScript project build と Vite production build が成功。 | Frontend container 出力 |
+| `docker run --rm --network web-app-qe-poc-cr003_default -e E2E_BASE_URL=http://172.20.0.6:5173 -e SEED_USERNAME=demo -e SEED_PASSWORD=demo-password -e SEED_USER_ID=demo-user -e JWT_SECRET=local-development-only-secret-change-me -v /home/coco/.copilot/session-state/1ec0698e-1523-4423-8ec7-4febeeedee73/e2e-artifacts:/workspace/tests/e2e/artifacts web-app-qe-poc-cr003-e2e sh -c 'npm run typecheck && npm test'` | 0 | E2E TypeScript 検査が成功し、Playwright 12 tests すべてが成功。 | Playwright 出力。成果物は session 内のみで、commit されていない |
+| `git diff --cached --check` | 0 | 成功 | 実装 commit 前に whitespace error なし。 |
+| PR CI — [Test workflow](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52352290074)、[Docs check](https://github.com/kamn-sap/web-app-qe-poc/actions/runs/52352289915) | 0 | 成功 | PR head `7186bf5` で両 check が成功。Test workflow では backend typecheck、frontend build、Compose validation、backend Vitest、API smoke、E2E typecheck、Playwright E2E が成功。 | GitHub Actions log |
 
-## Failures, deviations, and unverified areas
+## 失敗、差異、未検証範囲
 
-- The first `TC-040` run failed because the assertion expected `maxReceiveCount` as a string while the AWS Emulator returned it as a number. The assertion was corrected to expect the observed numeric value `3`; the policy value and requirement were not changed. The test passed in the full backend rerun.
-- An initial E2E runner attempt used `http://frontend:5173` and timed out with HTTP 403 because the Vite host check rejected that host header. The runner was changed to use the frontend's Compose IP; no application code was changed.
-- The next E2E runner attempt stopped before collecting tests because the runner lacked required `SEED_USERNAME`, `SEED_PASSWORD`, `SEED_USER_ID`, and `JWT_SECRET` values. Supplying the isolated Compose development values allowed the full E2E suite to run and pass.
-- These E2E startup failures were environment/runner configuration failures, not failing application assertions. They are retained here rather than omitted.
-- PR CI passed on head `7186bf5`. A follow-up documentation-only commit records these links; the resulting latest-head check status is tracked on [PR #7](https://github.com/kamn-sap/web-app-qe-poc/pull/7). No human review or approval has occurred.
-- Not covered: production AWS fidelity, manual DLQ replay, repair if writing `eventStatus=dlq` fails before redrive, task deletion before message processing, and send-accepted/response-lost recovery. These remain outside the approved CR-003 behavior or unresolved in [CR-003 analysis](../requirements/change-analysis-cr-003.md).
+- `TC-040` の初回実行は、assertion が `maxReceiveCount` を文字列と想定した一方、AWS Emulator は数値で返したため失敗した。観測した数値 `3` を期待するよう assertion を修正した。policy 値と要件は変更していない。backend 全体の再実行で成功した。
+- 初回 E2E runner は `http://frontend:5173` を使用し、Vite の host check が host header を拒否して HTTP 403 で timeout した。runner を frontend の Compose IP に変更した。アプリケーションコードは変更していない。
+- 次の E2E runner 試行は、必要な `SEED_USERNAME`、`SEED_PASSWORD`、`SEED_USER_ID`、`JWT_SECRET` がなく、テスト収集前に停止した。分離 Compose の開発用値を渡すことで E2E suite 全体が実行され成功した。
+- これらの E2E 起動失敗は環境/runner 設定によるもので、アプリケーション assertion の失敗ではない。省略せずここに記録する。
+- PR CI は head `7186bf5` で成功した。後続の文書のみの commit でリンクを記録したため、最新 head の check 状態は [PR #7](https://github.com/kamn-sap/web-app-qe-poc/pull/7) で確認する。人間によるレビューや承認は未実施。
+- 対象外: 本番 AWS との忠実性、手動 DLQ 再処理、redrive 前に `eventStatus=dlq` の書き込みが失敗した場合の修復、メッセージ処理前のタスク削除、送信受理後に応答を失った場合の回復。これらは承認済み CR-003 の範囲外、または [CR-003 分析](../requirements/change-analysis-cr-003.md) で未決定。

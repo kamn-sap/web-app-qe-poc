@@ -1,6 +1,6 @@
 ---
 name: pr-reporting
-description: Prepare a reviewable PR summary with requirement traceability, test evidence, risks, and open questions.
+description: 要件とのトレーサビリティ、テスト証跡、リスク、未解決の質問を含むレビュー可能な PR の概要を作成する。
 ---
 
 # PR レポート

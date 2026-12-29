@@ -1,22 +1,22 @@
-# Review record
+# レビュー記録
 
-- Review ID:
+- レビュー ID:
 - PR:
-- Reviewer:
-- Date:
+- レビュアー:
+- 日付:
 
-| Finding ID | Severity | Location / artifact | Finding | Requested action |
+| 指摘 ID | 重大度 | 場所 / 成果物 | 指摘内容 | 対応依頼 |
 | --- | --- | --- | --- | --- |
 |  |  |  |  |  |
 
-## Responses and re-verification
+## 回答と再確認
 
-| Finding ID | Response / change | Verification evidence | Reviewer disposition |
+| 指摘 ID | 回答 / 変更内容 | 検証証跡 | レビュアーの判定 |
 | --- | --- | --- | --- |
 |  |  |  |  |
 
-## Final decision
+## 最終判断
 
-- [ ] Approved
-- [ ] Changes requested
-- [ ] Follow-up Issue(s):
+- [ ] 承認
+- [ ] 変更を要求
+- [ ] フォローアップ Issue:

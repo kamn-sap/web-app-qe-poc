@@ -1,21 +1,21 @@
-# Test execution results
+# テスト実行結果
 
-- Result ID: `TR-001`
-- Execution date:
-- Change request / PR:
-- Environment and versions:
-- Commit:
+- 実行結果 ID: `TR-001`
+- 実行日:
+- 変更要求 / PR:
+- 環境とバージョン:
+- commit:
 
-| Test ID (`TC-*`) | Status (pass / fail / not run) | Actual result | Evidence link |
+| テスト ID (`TC-*`) | 状態（成功 / 失敗 / 未実行） | 実際の結果 | 証跡へのリンク |
 | --- | --- | --- | --- |
 |  |  |  |  |
 
-## Checks
+## 検査
 
-| Exact command / check | Exit status | Outcome | Output / artifact |
+| 正確なコマンド / 確認内容 | 終了コード | 結果 | 出力 / 成果物 |
 | --- | --- | --- | --- |
 |  |  |  |  |
 
-## Failures, deviations, and unverified areas
+## 失敗・差異・未検証の範囲
 
-<!-- Include failure evidence and not-run reasons. Do not hide failures or imply unrun checks passed. -->
+<!-- 失敗の証跡と未実行の理由を記載します。失敗を隠したり、未実行の検査を成功したように示したりしないでください。 -->

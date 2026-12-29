@@ -1,22 +1,22 @@
 # タスク管理 Web アプリ 要件定義書
 
-- Version: 1.0
-- Revision: CR-003
-- Status: Draft（人間レビュー・承認前）
-- Review date: 2026-12-29
-- Change analysis: [Phase 1 変更分析](./change-analysis-phase1-v1.0.md)
-- CR-001 change analysis: [タスク優先度](./change-analysis-cr-001.md)
-- CR-002 change analysis: [添付ファイル制限](./change-analysis-cr-002.md)
-- CR-003 change analysis: [SQS イベント処理の信頼性改善](./change-analysis-cr-003.md)
-- Functional specifications: [機能仕様書 v1.0](../specifications/functional-specifications-v1.0.md)
-- Test design: [TD-002](../test-design/v1.0-test-design.md)、[TD-003](../test-design/aws-emulator-f009-f010-test-design.md)、[TD-006](../test-design/cr-002-test-design.md)
-- CR-003 test design: [TD-007](../test-design/cr-003-test-design.md)
-- F009/F010 execution: [TR-003](../operations/aws-emulator-f009-f010-test-results.md)
-- Architecture: [アーキテクチャ v1.0](../architecture/architecture-v1.0.md)
+- バージョン: 1.0
+- 改訂: CR-003
+- 状態: 下書き（人間レビュー・承認前）
+- レビュー日: 2026-12-29
+- 変更分析: [Phase 1 変更分析](./change-analysis-phase1-v1.0.md)
+- CR-001 変更分析: [タスク優先度](./change-analysis-cr-001.md)
+- CR-002 変更分析: [添付ファイル制限](./change-analysis-cr-002.md)
+- CR-003 変更分析: [SQS イベント処理の信頼性改善](./change-analysis-cr-003.md)
+- 機能仕様: [機能仕様書 v1.0](../specifications/functional-specifications-v1.0.md)
+- テスト設計: [TD-002](../test-design/v1.0-test-design.md)、[TD-003](../test-design/aws-emulator-f009-f010-test-design.md)、[TD-006](../test-design/cr-002-test-design.md)
+- CR-003 テスト設計: [TD-007](../test-design/cr-003-test-design.md)
+- F009/F010 実行結果: [TR-003](../operations/aws-emulator-f009-f010-test-results.md)
+- アーキテクチャ: [アーキテクチャ v1.0](../architecture/architecture-v1.0.md)
 
 ## 改訂履歴
 
-| Revision | Date | Change |
+| 改訂 | 日付 | 変更内容 |
 | --- | --- | --- |
 | CR-001 | 2026-12-28 | `REQ-010` タスク優先度を追加。 |
 | CR-002 | 2026-12-28 | `REQ-005` の新規添付サイズ上限と許可 Content-Type を変更。 |
@@ -42,7 +42,7 @@
 | ID | 制約 / 前提 | 決定者 | 状態 |
 | --- | --- | --- | --- |
 | C-001 | Frontend は React + TypeScript + Vite。 | 依頼者 | 指定済み |
-| C-002 | Backend は Node.js 26 + TypeScript、HTTP フレームワークは Express。 | 本変更の設計。Express は依頼で許可された候補。 | Draft |
+| C-002 | Backend は Node.js 26 + TypeScript、HTTP フレームワークは Express。 | 本変更の設計。Express は依頼で許可された候補。 | 下書き |
 | C-003 | 永続データベースは AWS 公式 DynamoDB Local。PostgreSQL を使わない。 | 依頼者 | 指定済み |
 | C-004 | AWS 公式エミュレーターで S3/SQS が使えない場合、MinIO、ElasticMQ 等の代替を選ばず、未決定事項として残す。 | 依頼者 | 指定済み |
 | C-005 | タイトル上限120文字、説明上限2,000文字、複数添付、CR-002 による新規添付5 MiB/ファイルと4種類の Content-Type、環境変数で seed 資格情報を与える。 | 依頼者 | CR-002 反映 |

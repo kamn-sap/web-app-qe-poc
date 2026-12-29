@@ -1,21 +1,21 @@
-# Requirements
+# 要件
 
-- Version:
-- Status: Draft / In review / Approved
-- Review date:
+- バージョン:
+- 状態: 下書き / レビュー中 / 承認済み
+- レビュー日:
 
-| ID | Requirement | Rationale | Priority | Acceptance criteria | Source |
+| ID | 要件 | 根拠 | 優先度 | 受入基準 | 出典 |
 | --- | --- | --- | --- | --- | --- |
 | REQ-001 |  |  |  |  |  |
 
-## Constraints and assumptions
+## 制約と前提
 
-| ID | Constraint / assumption | Decision owner | Status |
+| ID | 制約・前提 | 判断担当者 | 状態 |
 | --- | --- | --- | --- |
 |  |  |  |  |
 
-## Open questions
+## 未解決の質問
 
-| Question | Affected requirement(s) | Impact |
+| 質問 | 影響を受ける要件 | 影響 |
 | --- | --- | --- |
 |  |  |  |

@@ -1,14 +1,14 @@
-# Test cases
+# テストケース
 
-| Test ID | Design (`TD-*`) | Requirement (`REQ-*`) | Quality viewpoint (`QV-*`) | Layer | Priority |
+| テスト ID | 設計 (`TD-*`) | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | 層 | 優先度 |
 | --- | --- | --- | --- | --- | --- |
 | TC-001 |  |  |  |  |  |
 
-## TC-001 — <title>
+## TC-001 — <タイトル>
 
-- Preconditions and data:
-- Steps:
+- 前提条件とデータ:
+- 手順:
   1.
-- Expected result (derived from approved specification):
-- Cleanup:
-- Evidence:
+- 期待結果（承認済み仕様に基づく）:
+- 後処理:
+- 証跡:

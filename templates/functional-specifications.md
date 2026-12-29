@@ -1,19 +1,19 @@
-# Functional specifications
+# 機能仕様
 
-- Version:
-- Status: Draft / In review / Approved
-- Related requirements:
+- バージョン:
+- 状態: 下書き / レビュー中 / 承認済み
+- 関連要件:
 
-## Function: FUNC-001 — <name>
+## 機能: FUNC-001 — <名称>
 
-- Related requirement IDs (`REQ-*`):
-- Actors and preconditions:
-- Trigger:
-- Inputs and validation:
-- Normal flow:
-- Alternate and error flows:
-- Observable outputs / state changes:
-- Authorization and data handling:
-- Related API / data / UI:
-- Acceptance criteria:
-- Open questions:
+- 関連要件 ID (`REQ-*`):
+- 利用者と事前条件:
+- 契機:
+- 入力と検証:
+- 正常系の流れ:
+- 代替・エラー時の流れ:
+- 観測可能な出力・状態変更:
+- 認可とデータの取り扱い:
+- 関連 API・データ・UI:
+- 受入基準:
+- 未解決の質問:

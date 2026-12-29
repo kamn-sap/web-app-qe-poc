@@ -1,31 +1,31 @@
-# Test execution results
+# テスト実行結果
 
-- Result ID: `TR-010`
-- Execution date: 2026-12-29
-- Change request / Issue: `CR-006` / [#11](https://github.com/kamn-sap/web-app-qe-poc/issues/11)
-- Test design: [TD-010](../test-design/cr-006-test-design.md); QV review scope from [TD-009](../test-design/cr-005-test-design.md)
-- Checklist: [11-QV review/static checklist](../quality-model/review-static-qv-checklist-cr-005.md)
-- Environment: Linux repository checkout; GitHub CLI authenticated to `kamn-sap/web-app-qe-poc`; no application services or data changed.
-- Commit: Documentation changes on `docs/cr006-issue-qv-checklist`; PR CI is reported separately in the pull request.
+- 実行 ID: `TR-010`
+- 実行日: 2026-12-29
+- 変更要求 / Issue: `CR-006` / [#11](https://github.com/kamn-sap/web-app-qe-poc/issues/11)
+- テスト設計: [TD-010](../test-design/cr-006-test-design.md)。QV レビュー範囲は [TD-009](../test-design/cr-005-test-design.md) に基づく
+- checklist: [11-QV レビュー/静的 checklist](../quality-model/review-static-qv-checklist-cr-005.md)
+- 環境: Linux repository checkout、GitHub CLI は `kamn-sap/web-app-qe-poc` に認証済み。アプリケーションサービスやデータは変更していない。
+- commit: `docs/cr006-issue-qv-checklist` 上の文書変更。PR CI は pull request で別途報告する。
 
-| Test ID (`TC-*`) | Status (pass / fail / not run) | Actual result | Evidence link |
+| テスト ID (`TC-*`) | 状態 (成功 / 失敗 / 未実行) | 実際の結果 | 証跡 |
 |---|---|---|---|
-| `TC-055` | pass | Retrospective Issues #12, #13, and #14 are closed. Each body includes its CR-ID, change analysis, matching TD/TR, and corresponding merged PR (#7, #5, and #6 respectively). | GitHub Issue inspection; references in the change analyses. |
-| `TC-056` | pass | AGENTS, Copilot change workflow, and requirements-analysis skill require an Issue and CR-ID before implementation/analysis. The Issue form requires a CR-ID; the existing PR template Issue row remains. | Process instructions and templates. |
-| `TC-057` | pass | All 11 expected QV IDs occur once. Each row has a procedure, a human-review-pending result, and evidence. No QV is claimed as passed; QV-032's method discrepancy is recorded. | [Checklist](../quality-model/review-static-qv-checklist-cr-005.md); [TD-009](../test-design/cr-005-test-design.md); QV master. |
-| `TC-058` | pass | The report identifies 14 covered, 3 partially covered, 11 review-pending, and 12 out-of-scope QVs. TD-010/TR-010 and the checklist are indexed. Local whitespace, coverage, and changed-document link checks passed. | Exact checks below. |
+| `TC-055` | 成功 | 遡及して起票した Issue #12、#13、#14 はクローズ済み。各本文に CR-ID、変更分析、対応する TD/TR、対応する merge 済み PR (#7、#5、#6) が記録されている。 | GitHub Issue の確認、変更分析内の参照 |
+| `TC-056` | 成功 | AGENTS、Copilot の変更手順、requirements-analysis skill は、実装/分析前に Issue と CR-ID を必須としている。Issue form は CR-ID を要求し、既存 PR template の Issue 行も残っている。 | 作業手順書と template |
+| `TC-057` | 成功 | 期待される QV ID 11 件が各 1 回記載されている。各行に手順、人間レビュー待ちの結果、証跡がある。合格と主張する QV はなく、QV-032 の方法の不一致も記録されている。 | [Checklist](../quality-model/review-static-qv-checklist-cr-005.md)、[TD-009](../test-design/cr-005-test-design.md)、QV master |
+| `TC-058` | 成功 | レポートでは 14 QV をカバー、3 QV を部分カバー、11 QV をレビュー待ち、12 QV を対象外としている。TD-010/TR-010 と checklist は索引に掲載。ローカル whitespace、カバレッジ、変更文書のリンク検査が成功。 | 以下の正確な検査 |
 
-## Checks
+## 検査
 
-| Check | Exit status | Outcome | Evidence |
+| 検査 | 終了 status | 結果 | 証跡 |
 |---|---:|---|---|
-| Historical Issue body/state inspection | 0 for each | pass | Issues #12–14 are closed and link the corresponding change analysis, TD/TR, and PR. |
-| TD-009 / checklist scope and QV result audit | 0 | pass | Exactly the 11 review/static QVs are present once; all are marked for human review. |
-| Operations coverage and changed-document link audit | 0 | pass | 40 QVs: 14 covered, 3 partial, 11 review-pending, 12 out of scope; audited relative links resolve. |
-| `git diff --check` and `git diff --cached --check` | 0 | pass | No whitespace errors. |
-| PR CI | Reported separately in the PR | Not duplicated here | The PR's latest-head workflow results are authoritative. |
+| 過去の Issue 本文/状態確認 | 各 0 | 成功 | Issue #12–14 はクローズ済みで、対応する変更分析、TD/TR、PR にリンクしている。 |
+| TD-009 / checklist の範囲と QV 結果の監査 | 0 | 成功 | レビュー/静的対象の QV が正確に 11 件、各 1 回記載され、すべて人間レビュー待ち。 |
+| Operations のカバレッジと変更文書リンクの監査 | 0 | 成功 | QV 40 件: 14 カバー、3 部分カバー、11 レビュー待ち、12 対象外。監査した相対リンクは解決する。 |
+| `git diff --check` と `git diff --cached --check` | 0 | 成功 | whitespace error なし。 |
+| PR CI | PR で別途報告 | ここでは重複記載しない | PR の最新 head の workflow 結果を正式な記録とする。 |
 
-## Exact commands
+## 正確なコマンド
 
 ```sh
 gh issue view 13 --json number,title,state,url,body
@@ -40,10 +40,10 @@ git diff --check
 git diff --cached --check
 ```
 
-## Failures, deviations, and unverified areas
+## 失敗、差異、未検証範囲
 
-- The 11 QV rows record completed repository inspection, not QV conformance. Every conformance result remains pending human review and is excluded from coverage.
-- The first operations tally assertion failed because the broad `| QV-` selector also counted a residual-risk row, producing 41 rows. The exact attempted command was `python3 -c 'from pathlib import Path; rows=[line.split("|")[4].strip() for line in Path("docs/operations/operations-evaluation-v1.md").read_text().splitlines() if "| QV-" in line]; counts={"covered":sum("✅ カバー" in row for row in rows),"partial":sum("🟡 部分カバー" in row for row in rows),"review":sum("🔍 要人間レビュー" in row for row in rows),"out_of_scope":sum(row=="未カバー" for row in rows)}; assert len(rows)==40 and counts=={"covered":14,"partial":3,"review":11,"out_of_scope":12}, (len(rows),counts); print(counts)'`. Output: `AssertionError: (41, {'covered': 14, 'partial': 3, 'review': 11, 'out_of_scope': 12})`. The selector was narrowed to table rows; the corrected check passed with 40 rows and the same category totals.
-- `QV-032` has conflicting verification-method descriptions: the QV master says E2E while TD-009 classifies the check as review/static. The discrepancy is preserved for human decision.
-- User studies, approved usability criteria, an approved threat model, module/reuse/modifiability criteria, and a browser/OS matrix remain unverified. No application behavior or QV master definition was changed.
-- PR CI state is reported separately in the PR; this record does not infer a CI result.
+- 11 QV 行は repository の確認を完了した記録であり、QV 適合を示すものではない。適合結果はすべて人間レビュー待ちで、カバレッジには含めていない。
+- 最初の operations 集計 assertion は、広すぎる `| QV-` selector が残存リスク行も数えたため、41 行となり失敗した。実行した正確なコマンドは `python3 -c 'from pathlib import Path; rows=[line.split("|")[4].strip() for line in Path("docs/operations/operations-evaluation-v1.md").read_text().splitlines() if "| QV-" in line]; counts={"covered":sum("✅ カバー" in row for row in rows),"partial":sum("🟡 部分カバー" in row for row in rows),"review":sum("🔍 要人間レビュー" in row for row in rows),"out_of_scope":sum(row=="未カバー" for row in rows)}; assert len(rows)==40 and counts=={"covered":14,"partial":3,"review":11,"out_of_scope":12}, (len(rows),counts); print(counts)'`。出力: `AssertionError: (41, {'covered': 14, 'partial': 3, 'review': 11, 'out_of_scope': 12})`。selector を表の行に絞り、修正版の検査は 40 行、同じ分類件数で成功した。
+- `QV-032` の検証方法の説明は不一致。QV master は E2E とし、TD-009 はレビュー/静的と分類している。この不一致は人間の判断に委ねるため維持する。
+- ユーザー調査、承認済みユーザビリティ基準、承認済み threat model、モジュール性/再利用性/変更容易性の基準、browser/OS の組み合わせは未検証。アプリケーション動作や QV master 定義は変更していない。
+- PR CI の状態は PR で別途報告する。この記録では CI 結果を推測しない。

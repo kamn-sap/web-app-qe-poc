@@ -1,94 +1,94 @@
-# Change request
+# 変更要求
 
-- Issue: [#12](https://github.com/kamn-sap/web-app-qe-poc/issues/12) — `CR-003` (closed; retrospective traceability record)
-- Requester: User
-- Date: 2026-12-29
+- 起点 Issue: [#12](https://github.com/kamn-sap/web-app-qe-poc/issues/12) — `CR-003`（終了済み。過去のトレーサビリティ記録）
+- 依頼者: User
+- 日付: 2026-12-29
 
-## Background and problem
+## 背景と課題
 
-`FUNC-010` currently records worker success as `eventStatus=processed`; enqueue failure is reported as `failed`. The queue has no documented redrive policy, worker processing has no durable duplicate guard, and the API cannot distinguish a retry from terminal dead-lettering. A transient worker failure can therefore leave an event unprocessed without a defined recovery path.
+現在の `FUNC-010` は worker の成功を `eventStatus=processed` として記録し、enqueue の失敗は `failed` として報告する。queue の redrive policy は文書化されておらず、worker 処理には永続的な重複防止策がなく、API から retry と終端状態の dead-letter を区別できない。そのため、一時的な worker 障害でイベントが未処理のまま残っても、定義済みの復旧経路がない。
 
-## Requested change
+## 変更内容
 
-- Retry worker processing three total receives (initial delivery plus two retries), with a fixed 10-second SQS visibility timeout.
-- Move events failing on the third receive to `task-created-events-dlq` through SQS redrive policy; retain messages for 14 days.
-- Include a unique `eventId` in each task-created message and use a conditional DynamoDB update plus task-item `processedEventIds` to make processing idempotent.
-- Report `pending`, `retrying`, `processed`, `dlq`, and `failed` through `eventStatus`; use `failed` only for enqueue failure.
-- Provision both queues and the redrive policy in `aws-emulator-init`; preserve task creation's enqueue-failure contract (`201` and `failed`).
+- worker の処理は合計3回（初回配信と2回の retry）までとし、SQS visibility timeout を10秒に固定する。
+- 3回目で失敗したイベントは SQS redrive policy により `task-created-events-dlq` へ移動し、メッセージを14日間保持する。
+- task-created message ごとに一意の `eventId` を含め、条件付き DynamoDB update と task item の `processedEventIds` を使って処理を冪等にする。
+- `eventStatus` で `pending`、`retrying`、`processed`、`dlq`、`failed` を報告し、`failed` は enqueue 失敗だけに使用する。
+- `aws-emulator-init` で両 queue と redrive policy を用意し、タスク作成時の enqueue 失敗契約（`201` と `failed`）を維持する。
 
-## Acceptance criteria
+## 受入基準
 
-| ID | Given / condition | When / action | Then / observable outcome |
+| ID | 前提・条件 | 操作・契機 | 期待結果・観測可能な結果 |
 | --- | --- | --- | --- |
-| CR-003-AC-001 | A valid task-created event is enqueued and its task exists | The worker receives and processes it | The task reaches `processed`; the message is acknowledged and `eventId` is persisted once in `processedEventIds`. |
-| CR-003-AC-002 | A worker attempt fails transiently on receive 1 | SQS redelivers after 10 seconds | Status becomes `retrying`; a subsequent successful receive records `processed` and acknowledges the message. |
-| CR-003-AC-003 | Processing fails on all 3 receives | SQS redrive policy moves the message | Worker records `dlq` before leaving the message unacknowledged; message moves to `task-created-events-dlq`, configured for 14-day retention. |
-| CR-003-AC-004 | The same `eventId` is delivered more than once after successful processing | Worker handles the duplicate | No duplicate processed ID/state effect is recorded; duplicate is acknowledged and status remains `processed`. |
-| CR-003-AC-005 | Existing task creation, queue-unavailable behavior, event API, and unrelated application behavior are exercised | Regression tests run | Enqueue failure remains HTTP `201` with `eventStatus=failed`; other established behavior remains unchanged. |
+| CR-003-AC-001 | 有効な task-created event が enqueue され、対応する task が存在する | worker が受信・処理する | task は `processed` となり、message は ack され、`eventId` は `processedEventIds` に1度だけ保存される。 |
+| CR-003-AC-002 | worker の初回受信で一時的な処理失敗が発生する | 10秒後に SQS が再配信する | 状態は `retrying` となり、その後の受信が成功すると `processed` を記録して message を ack する。 |
+| CR-003-AC-003 | 3回の受信すべてで処理に失敗する | SQS redrive policy が message を移動する | worker は message を未 ack のままにする前に `dlq` を記録し、message は14日間保持する設定の `task-created-events-dlq` に移動する。 |
+| CR-003-AC-004 | 処理成功後に同じ `eventId` が複数回配信される | worker が重複を処理する | 処理済み ID や状態への重複した影響は記録されない。重複 message は ack され、状態は `processed` のままとなる。 |
+| CR-003-AC-005 | 既存のタスク作成、queue 利用不可時の動作、event API、その他のアプリケーション動作を実行する | 回帰 test を実行する | enqueue 失敗時は HTTP `201` と `eventStatus=failed` を維持し、その他の既存動作も変わらない。 |
 
-# Change request analysis
+# 変更分析
 
-- Change ID: `CR-003`
-- Request: Improve reliability of SQS event processing with retries, DLQ handling, and idempotency
-- Requester: User
-- Date: 2026-12-29
-- Status: Draft
-- Baseline: `main` at `dc1b76a4bcfedec2cffdc30fb0cdaa940de46df1`
-- Requirements: [requirements-v1.0.md](./requirements-v1.0.md)
-- Functional specifications: [functional-specifications-v1.0.md](../specifications/functional-specifications-v1.0.md)
+- 変更要求 ID: `CR-003`
+- 依頼: retry、DLQ 処理、冪等性により SQS event 処理の信頼性を向上する
+- 依頼者: User
+- 日付: 2026-12-29
+- 状態: 下書き
+- 基準: `main` の `dc1b76a4bcfedec2cffdc30fb0cdaa940de46df1`
+- 要件: [requirements-v1.0.md](./requirements-v1.0.md)
+- 機能仕様: [functional-specifications-v1.0.md](../specifications/functional-specifications-v1.0.md)
 - API: [api-specification-v1.0.yaml](../architecture/api-specification-v1.0.yaml)
-- AWS integration: [aws-integration-v1.0.md](../architecture/aws-integration-v1.0.md)
-- Database: [database-design-v1.0.md](../architecture/database-design-v1.0.md)
+- AWS 連携: [aws-integration-v1.0.md](../architecture/aws-integration-v1.0.md)
+- データベース: [database-design-v1.0.md](../architecture/database-design-v1.0.md)
 - Worker: `backend/src/worker.ts`
-- Test design: [TD-007](../test-design/cr-003-test-design.md)
+- テスト設計: [TD-007](../test-design/cr-003-test-design.md)
 
-## Traceability and impact
+## トレーサビリティと影響
 
-- Related requirements:
-  - `REQ-006` is the directly affected requirement: extend asynchronous event handling to cover bounded retries, DLQ routing, duplicate safety, and observable processing state.
-  - `REQ-002` remains applicable because event status updates must remain owner/task scoped.
-  - `REQ-007` remains applicable because queue and DLQ initialization is part of the Compose environment.
-- Related functions:
-  - `FUNC-010` is directly affected: retry, dead-letter, idempotency, and status semantics.
-  - `FUNC-004` is regression-relevant because task creation enqueues the event and reports initial status.
-  - `FUNC-003` and the task event-status endpoint are regression-relevant because status is returned to clients.
-- Affected interfaces and data:
-  - `GET /api/tasks/{taskId}/events` and task-list status serialization expose the updated status vocabulary.
-  - DynamoDB `eventStatus` gains retry/DLQ states and a `processedEventIds` task attribute records idempotency keys; no separate table is added.
-  - SQS main queue creation gains a redrive policy and requires a separately provisioned DLQ.
-- Quality viewpoints:
-  - `QV-017` (Reliability / Faultlessness): retry and duplicate processing must not produce an unexpected state.
-  - `QV-019` (Reliability / Fault tolerance): transient processing failures must be tolerated and terminal failures isolated.
-  - `QV-020` (Reliability / Recoverability): dead-lettered messages must be identifiable for later recovery; no recovery/replay operation is assumed by this change.
-  - `QV-008` (Compatibility / Interoperability): SQS receive, visibility, redrive, and DLQ behavior must match the service contract supported by AWS Emulator.
-  - `QV-022` (Security / Integrity): state updates must be consistent and duplicate delivery must not regress state.
-  - `QV-029` (Maintainability / Analysability): retry and terminal states must be traceable in API state, logs, specifications, and test evidence.
-  - `QV-031` (Maintainability / Testability): retry/DLQ outcomes and failure injection must be reproducible without a production-only test hook.
-- Regression areas:
-  - Backend Vitest task creation/SQS tests and worker processing behavior.
-  - E2E `TC-018`–`TC-039`, especially `TC-021` task creation, `TC-026` event polling, `TC-032` task status display, and full `TC-039` regression.
-- Affected specifications:
-  - [requirements-v1.0.md](./requirements-v1.0.md): revise `REQ-006` and revision history for CR-003.
-  - [functional-specifications-v1.0.md](../specifications/functional-specifications-v1.0.md): revise `FUNC-004`/`FUNC-010`, status vocabulary, and event transitions.
-  - [aws-integration-v1.0.md](../architecture/aws-integration-v1.0.md): document main/DLQ queues, redrive settings, retry and acknowledgment flow, and emulator limitations.
-  - [api-specification-v1.0.yaml](../architecture/api-specification-v1.0.yaml): document `eventStatus` values and event response schema.
-  - [database-design-v1.0.md](../architecture/database-design-v1.0.md): document `processedEventIds` and status schema.
+- 関連要件:
+  - `REQ-006` が直接影響を受ける。非同期イベント処理を、上限付き retry、DLQ へのルーティング、重複耐性、観測可能な処理状態に対応させる。
+  - イベント状態の更新を所有者/タスクの範囲に限定するため、`REQ-002` も引き続き適用される。
+  - queue と DLQ の初期化は Compose 環境の一部であるため、`REQ-007` も引き続き適用される。
+- 関連機能:
+  - `FUNC-010` が直接影響を受ける。retry、dead-letter、冪等性、状態の意味を変更する。
+  - タスク作成がイベントを enqueue し初期状態を報告するため、`FUNC-004` は回帰確認対象である。
+  - status を client に返すため、`FUNC-003` とタスク event-status endpoint は回帰確認対象である。
+- 影響するインターフェースとデータ:
+  - `GET /api/tasks/{taskId}/events` と task-list の状態 serialization が更新後の status 語彙を公開する。
+  - DynamoDB `eventStatus` に retry/DLQ 状態を追加し、task 属性 `processedEventIds` に冪等性 key を記録する。別 table は追加しない。
+  - SQS main queue の作成に redrive policy を加え、別途 provision する DLQ を必要とする。
+- 品質観点:
+  - `QV-017`（信頼性 / 無欠陥性）: retry や重複処理が予期しない状態を生まないこと。
+  - `QV-019`（信頼性 / フォールトトレランス）: 一時的な処理失敗に耐え、終端失敗を分離すること。
+  - `QV-020`（信頼性 / 回復性）: dead-letter された message を後で回復できるよう識別可能にすること。この変更では回復/replay 操作を想定しない。
+  - `QV-008`（互換性 / 相互運用性）: SQS の受信、visibility、redrive、DLQ 動作が AWS Emulator の service 契約に一致すること。
+  - `QV-022`（セキュリティ / 完全性）: 状態更新に一貫性があり、重複配信で状態が後退しないこと。
+  - `QV-029`（保守性 / 分析可能性）: retry と終端状態を API 状態、ログ、仕様、test 証跡から追跡できること。
+  - `QV-031`（保守性 / テスト容易性）: retry/DLQ の結果と失敗注入を、本番専用 test hook なしで再現できること。
+- 回帰確認領域:
+  - Backend Vitest のタスク作成/SQS test と worker 処理。
+  - E2E `TC-018`〜`TC-039`、特に `TC-021` タスク作成、`TC-026` event polling、`TC-032` タスク状態表示、全体の `TC-039` 回帰。
+- 影響する仕様:
+  - [requirements-v1.0.md](./requirements-v1.0.md): `REQ-006` と CR-003 の改訂履歴を更新。
+  - [functional-specifications-v1.0.md](../specifications/functional-specifications-v1.0.md): `FUNC-004`/`FUNC-010`、status の語彙、event 遷移を更新。
+  - [aws-integration-v1.0.md](../architecture/aws-integration-v1.0.md): main/DLQ queue、redrive 設定、retry と acknowledgment の流れ、emulator の制約を記録。
+  - [api-specification-v1.0.yaml](../architecture/api-specification-v1.0.yaml): `eventStatus` の値と event response schema を記録。
+  - [database-design-v1.0.md](../architecture/database-design-v1.0.md): `processedEventIds` と status schema を記録。
 
-## Open questions and constraints
+## 未解決の質問と制約
 
-| Question / constraint | Impact if unresolved | Decision / owner |
+| 質問・制約 | 未解決の場合の影響 | 判断・担当者 |
 | --- | --- | --- |
-| What maximum receive count (including the initial delivery) defines the retry limit? | Determines redrive policy, total attempts, API status transition timing, and test assertions. | ✅ Decided: `maxReceiveCount=3` (initial delivery plus two retries); 3rd failed receive is terminal. |
-| What retry delay/backoff is required, and should it be a fixed SQS visibility timeout or an increasing schedule? | Defines retry cadence and whether standard SQS redrive alone meets the policy. | ✅ Decided: fixed `VisibilityTimeout=10` seconds; no exponential backoff. |
-| What DLQ queue name and retention period should be used? | Changes Compose resource names, redrive target, initialization, and operational handling. | ✅ Decided: use existing main queue name `task-created-events`, DLQ `task-created-events-dlq`, retention `1209600` seconds (14 days). |
-| What idempotency key and persistence strategy are approved (task ID/event ID, conditional task-status update, or a separate durable record)? | Affects duplicate guarantees, database schema, recovery after partial success, and race handling. | ✅ Decided: event `eventId` in message body; conditional update and processed event IDs on the task item; no separate table. |
-| What exact `eventStatus` values and transitions should clients observe for a message that reaches the DLQ? | Determines API compatibility and whether the worker, a DLQ consumer, or another mechanism must record terminal DLQ state. | ✅ Decided: `pending`, `retrying`, `processed`, `dlq`, `failed`; omit optional `processing`. Worker writes `dlq` on the third failed receive before redrive. |
-| How should tests inject a transient failure without leaving a test hook in production code? | Determines whether a test-only worker build/runner or an existing service fault-control mechanism is needed. | ✅ Decided: Vitest-only worker runner/fake SQS or injected dependencies; E2E tests normal real-queue processing/status only. No production failure hook. |
-| Does enqueue failure continue to use `failed`, independent of worker retry/DLQ states? | Determines compatibility of `FUNC-004`, event API clients, and existing outage tests. | ✅ Decided: preserve current behavior; task creation returns `201` with `eventStatus=failed`. |
-| How is API-visible `dlq` status written without a DLQ consumer? | The status update can fail immediately before SQS redrive; no automatic correction is available. | ✅ Decided: worker writes `dlq` on the 3rd failed receive before leaving the message unacknowledged; no separate DLQ consumer. If that DynamoDB update fails, the DLQ message may coexist with `eventStatus=retrying`; record as residual risk, no repair mechanism in CR-003. |
-| What happens when a task is deleted before its event is processed? | The task cannot retain a status update; the message may continue through retry and redrive without a corresponding API-visible task status. | ❓ Not specified; no task-delete recovery or special acknowledgment behavior is introduced by this change. |
-| Does AWS Emulator support the required SQS redrive attributes and receive count? | If unsupported, DLQ behavior cannot be validated in this environment. | 🔍 Verify during implementation; do not substitute another emulator. |
+| retry 上限を定める最大 receive count（初回配信を含む）はいくつか。 | redrive policy、試行回数、API 状態遷移のタイミング、test 期待値を決める。 | ✅ 決定済み: `maxReceiveCount=3`（初回配信と2回の retry）。3回目の失敗を終端とする。 |
+| retry delay/backoff はどうするか。固定の SQS visibility timeout か、段階的な間隔か。 | retry 頻度と標準 SQS redrive だけで方針を満たすかに影響する。 | ✅ 決定済み: `VisibilityTimeout=10` 秒に固定し、指数 backoff は使わない。 |
+| DLQ の queue 名と保持期間はどうするか。 | Compose リソース名、redrive 先、初期化、運用に影響する。 | ✅ 決定済み: 既存 main queue 名 `task-created-events`、DLQ `task-created-events-dlq`、保持期間 `1209600` 秒（14日）。 |
+| 承認する冪等性 key と永続化方式は何か（task ID/event ID、条件付き task 状態更新、別の永続 record）。 | 重複保証、database schema、部分成功後の回復、競合処理に影響する。 | ✅ 決定済み: message body の event `eventId` を使い、条件付き update と task item の処理済み event ID を使う。別 table は作らない。 |
+| DLQ に到達した message について、client にどの `eventStatus` と遷移を公開するか。 | API 互換性、および worker、DLQ consumer、その他の機構のどれが終端状態を記録するかに影響する。 | ✅ 決定済み: `pending`、`retrying`、`processed`、`dlq`、`failed` を使用し、任意の `processing` は省略する。worker は3回目の失敗後、redrive 前に `dlq` を書き込む。 |
+| 本番コードに test hook を残さず、一時的な失敗をどう注入するか。 | test 専用 worker build/runner または既存 service の障害制御機構が必要かを決める。 | ✅ 決定済み: Vitest 専用 worker runner/fake SQS または依存注入を使用する。E2E test は実 queue の正常処理/状態のみを確認する。本番用 failure hook は追加しない。 |
+| worker retry/DLQ 状態とは別に、enqueue 失敗では引き続き `failed` を使用するか。 | `FUNC-004`、event API client、既存 outage test との互換性を決める。 | ✅ 決定済み: 現行動作を維持する。タスク作成は `201` と `eventStatus=failed` を返す。 |
+| DLQ consumer なしで API に見える `dlq` 状態をどう記録するか。 | SQS redrive の直前に状態更新が失敗する可能性があり、自動修正手段がない。 | ✅ 決定済み: worker は3回目の失敗後、message を未 ack のままにする前に `dlq` を書き込む。別 DLQ consumer は設けない。DynamoDB 更新が失敗すると、DLQ message と `eventStatus=retrying` が併存する可能性がある。これは残存リスクとして記録し、CR-003 では修復機構を追加しない。 |
+| event 処理前に task が削除された場合はどうするか。 | task に状態を保持できず、対応する API-visible status がないまま message が retry/redrive される可能性がある。 | ❓ 未規定。この変更では task 削除時の復旧や特別な acknowledgment 動作を導入しない。 |
+| AWS Emulator は必要な SQS redrive 属性と receive count をサポートするか。 | 未対応の場合、この環境では DLQ 動作を検証できない。 | 🔍 実装時に確認する。別 emulator に置き換えない。 |
 
-## Implementation gate
+## 実装開始条件
 
-The policy decisions needed to implement and assert this change are recorded above. AWS Emulator support for SQS redrive must be verified; do not substitute another emulator.
+実装と検証に必要な方針判断は上記に記録済みである。AWS Emulator が SQS redrive をサポートすることを確認し、別 emulator に置き換えない。
