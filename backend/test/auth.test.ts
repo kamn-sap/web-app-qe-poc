@@ -29,6 +29,52 @@ describe("TC-002 authentication", () => {
   });
 });
 
+describe("CR-005 TD-009 QV-025 authentication contract", () => {
+  it("TC-051 returns the documented session-cookie attributes without a response body", async () => {
+    const login = await request(createApp())
+      .post("/api/auth/login")
+      .send({ username: config.seedUsername, password: config.seedPassword })
+      .expect(204);
+
+    expect(login.text).toBe("");
+    const cookie = login.headers["set-cookie"]?.[0];
+    if (!cookie) {
+      throw new Error("Login response did not include the session cookie");
+    }
+    expect(cookie).toContain(`${config.cookieName}=`);
+    expect(cookie).toContain("HttpOnly");
+    expect(cookie).toContain("SameSite=Strict");
+  });
+
+  it("TC-052 rejects a modified session cookie using the documented unauthorized response", async () => {
+    const login = await request(createApp())
+      .post("/api/auth/login")
+      .send({ username: config.seedUsername, password: config.seedPassword })
+      .expect(204);
+    const cookie = login.headers["set-cookie"]?.[0];
+    if (!cookie) {
+      throw new Error("Login response did not include the session cookie");
+    }
+    const cookiePair = cookie.split(";", 1)[0];
+    const separator = cookiePair.indexOf("=");
+    if (separator < 1 || separator === cookiePair.length - 1) {
+      throw new Error("Login response contained an invalid session cookie");
+    }
+    const name = cookiePair.slice(0, separator);
+    const value = cookiePair.slice(separator + 1);
+    const response = await request(createApp())
+      .get("/api/auth/me")
+      .set("Cookie", `${name}=${value}x`)
+      .expect(401);
+
+    expect(response.body.error).toMatchObject({
+      code: expect.any(String),
+      message: expect.any(String),
+    });
+    expect(response.body).not.toHaveProperty("userId");
+  });
+});
+
 describe("TC-009 AWS dependency failure", () => {
   it("marks the saved task failed when the SQS queue URL is not configured", async () => {
     await ensureTable();
