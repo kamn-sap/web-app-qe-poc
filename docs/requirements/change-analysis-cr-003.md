@@ -1,6 +1,6 @@
 # Change request
 
-- Issue: CR-003
+- Issue: [#12](https://github.com/kamn-sap/web-app-qe-poc/issues/12) — `CR-003` (closed; retrospective traceability record)
 - Requester: User
 - Date: 2026-12-29
 

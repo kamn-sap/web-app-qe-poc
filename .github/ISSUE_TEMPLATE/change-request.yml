@@ -8,6 +8,14 @@ body:
     attributes:
       value: |
         Describe the requested outcome and how it can be accepted. Link approved specifications where possible; unresolved behavior must be recorded as a question, not guessed.
+  - type: input
+    id: change-id
+    attributes:
+      label: Change request ID
+      description: Assign and record the CR-ID that will be used in change analysis, test design, and the pull request.
+      placeholder: CR-006
+    validations:
+      required: true
   - type: textarea
     id: background
     attributes:
