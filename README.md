@@ -14,41 +14,71 @@
   
 ## 📦 現在の状態  
   
-✅ **Phase 1 完了**：タスク管理 Web アプリ v1.0 を実装済みです。  
-  
-| コンポーネント | 状態 | 起動方法 |  
-|---|---|---|  
-| 🖥️ アプリ本体（Frontend/Backend） | ✅ 動作可能 | Docker Compose |  
-| 🗄️ DynamoDB Local | ✅ 動作可能 | Docker Compose（AWS 公式） |  
-| ☁️ AWS Emulator（S3/SQS） | ✅ 動作可能 | Docker Compose（Dockerfile ビルド） |  
-  
-📄 S3/SQS の実連携・worker 処理・依存サービス停止時の挙動は [TR-003](./docs/operations/aws-emulator-f009-f010-test-results.md) に記録しています。  
+v1.0.0 のベースラインは確定済みです。Phase 4 の改善サイクル3件を完了し、Phase 5 の運用評価レポートを作成しました。Phase 5 は人間レビューと未決定事項の判断が残っているため進行中です。
+
+| Phase | 状態 | 根拠 |
+|---|---|---|
+| Phase 0 — プロジェクト基盤 | ✅ 完了 | Instructions、Skills、Templates を整備 |
+| Phase 1 — アプリ v1.0 | ✅ 完了 | `v1.0.0` タグでベースライン確定 |
+| Phase 2 — 品質観点 | ✅ 完了 | 40副特性の品質観点マスターを管理 |
+| Phase 3 — テスト基盤 | ✅ 完了 | Docker Compose、Playwright、CI を整備 |
+| Phase 4 — 改善サイクル | ✅ 完了 | 優先度、添付制限、SQS 信頼性の3サイクルを実施 |
+| Phase 5 — 仮運用・評価 | 🚧 進行中 | 運用評価レポート作成済み、人間レビュー待ち |
+
+📄 [Phase 5 運用評価レポート](./docs/operations/operations-evaluation-v1.md) と [TR-003](./docs/operations/aws-emulator-f009-f010-test-results.md) に検証結果を記録しています。
 ⚠️ 仕様上の未決定事項は、各変更分析と PR に記録して残します。  
   
-## 🚀 Phase 1 の起動と検証  
+### 🧱 現行構成
   
-### 前提条件  
+| コンポーネント | 構成 |
+|---|---|
+| 🖥️ Frontend | React / TypeScript / Vite |
+| ⚙️ Backend / Worker | Node.js 26 / TypeScript |
+| 🗄️ データベース | DynamoDB Local |
+| ☁️ AWS 連携 | AWS Emulator（S3 / SQS 互換） |
+| 🐳 実行環境 | Docker Compose（ホストへの Node.js インストール不要） |
+| 🎭 E2E | Playwright（Chromium を含むコンテナ） |
   
-- 🐳 Docker と Docker Compose がインストールされていること  
+## 🚀 起動と検証
   
-### 起動手順  
+### 前提条件
   
-リポジトリルートで、上から順に実行します。  
+- 🐳 Docker と Docker Compose が利用できること。Node.js や Playwright のホストインストールは不要です。
   
-```sh  
-# 1️⃣ 全コンテナをビルドして起動  
+### 起動手順
+
+リポジトリルートで実行します。
+
+```sh
+# 1️⃣ アプリ、DynamoDB Local、AWS Emulator をビルドして起動
 docker compose up --build -d  
-  
-# 2️⃣ テストデータを投入  
+
+# 2️⃣ テストデータを投入
 docker compose exec backend npm run seed  
-  
-# 3️⃣ テストを実行  
+
+# 3️⃣ Backend の Vitest と型検査を実行
 docker compose run --rm backend npm test  
-  
-# 4️⃣ API の疎通確認（スモークテスト）  
+docker compose run --rm backend npm run typecheck
+
+# 4️⃣ API の疎通確認（スモークテスト）
 docker compose exec backend npm run smoke:api  
 ```  
   
+### 🎭 Playwright E2E
+
+Backend と Frontend が起動した状態で、リポジトリルートから実行します。Playwright と Chromium は E2E コンテナ内で利用します。
+
+```sh
+# E2E の型検査とテスト
+docker compose -f compose.yaml -f tests/e2e/compose.e2e.yaml run --rm --no-deps e2e npm run typecheck
+docker compose -f compose.yaml -f tests/e2e/compose.e2e.yaml run --rm --no-deps e2e npm test
+
+# 任意: 全テストの動画を保存
+docker compose -f compose.yaml -f tests/e2e/compose.e2e.yaml run --rm --no-deps -e E2E_VIDEO=on e2e
+```
+
+テスト結果と証跡は `tests/e2e/artifacts/` に保存されます。既定では失敗時のみ動画を保持し、`E2E_VIDEO=on` の場合は全テストを録画します。
+
 ### ☁️ AWS Emulator について  
   
 | 項目 | 内容 |  
@@ -133,10 +163,11 @@ flowchart LR
   
 ## ⏭️ 次のフェーズ  
   
-Phase 1 に着手する前に、以下を決定し、対応する成果物をレビューしてください。  
+現在は Phase 5 の評価と人間レビューの段階です。次の判断が必要な品質課題は、[運用評価レポート](./docs/operations/operations-evaluation-v1.md)に未決定事項として記録しています。
   
-- 🛠️ アプリの技術スタック  
-- 📋 v1.0 の要件・機能仕様  
-- ☁️ AWS 連携方式  
+- ⏱️ 性能目標・負荷条件と追加計測の要否
+- ♿ アクセシビリティの対象環境と手動確認範囲
+- 🔐 セキュリティ、監査、ブラウザー対応の評価範囲
+- 👀 v1.0 仕様・実装・テストと Phase 5 評価の人間レビュー
   
-詳細は 📋 [plan.md](./plan.md) を参照してください。  
+詳細は 📋 [plan.md](./plan.md) と [運用評価レポート](./docs/operations/operations-evaluation-v1.md) を参照してください。

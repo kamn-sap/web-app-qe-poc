@@ -28,7 +28,7 @@
 | 🖥️ Frontend | React + TypeScript |  
 | ⚙️ Backend | Node.js |  
 | 🗄️ Database | DynamoDB Local |  
-| ☁️ AWS Emulator | 自前エミュレータ（S3/SQS 互換、Dockerfile ビルド） |  
+| ☁️ AWS Emulator | AWS Emulator（S3/SQS 互換、公式ガイドに沿った Dockerfile ビルド） |
 | 🔗 AWS 連携 | S3、SQS |  
 | 🎭 E2E / API テスト | Playwright |  
 | 🐳 環境構築 | Docker Compose |  
@@ -303,4 +303,33 @@ flowchart LR
 | ② | 🧪 テスト設計とテスト実装の分離 | テストコードを作る前に、期待結果を仕様から導出する。実装結果に合わせて期待値を変更することは禁止 |  
 | ③ | 📐 品質モデルの維持 | ISO の 40副特性をマスターとして維持しつつ、Web アプリに適用できる具体的なテスト観点を別階層で管理。将来ほかの Web アプリにも基盤を転用しやすくなる |  
   
-> 📝 この計画は v0.1 の設計案です。  
+> 📝 この計画は v0.1 の設計案です。
+
+## 12. 現状との対応（2026-12-29）
+
+この文書は v0.1 時点の計画・設計判断を残し、以下に実施状況と承認済み仕様との差分を追記します。現行構成とアプリケーション動作は [v1.0 要件](./docs/requirements/requirements-v1.0.md) および [アーキテクチャ仕様](./docs/architecture/architecture-v1.0.md) を正とします。
+
+### フェーズ進捗
+
+| Phase | 状態 | 実績・残作業 |
+|---|---|---|
+| 0 — プロジェクト基盤整備 | ✅ 完了 | Instructions、Skills、Templates を整備 |
+| 1 — ターゲットアプリ v1.0 | ✅ 完了 | タグ `v1.0.0` でベースライン確定 |
+| 2 — テスト観点整備 | ✅ 完了 | ISO/IEC 25010:2023 の40副特性を品質観点マスターで管理 |
+| 3 — テスト基盤構築 | ✅ 完了 | Docker Compose、Playwright、GitHub Actions のテスト基盤を整備 |
+| 4 — 改善サイクル実装 | ✅ 完了 | 優先度、添付制限、SQS 信頼性の3サイクルを完了 |
+| 5 — 仮運用・評価 | 🚧 進行中 | [運用評価レポート](./docs/operations/operations-evaluation-v1.md)を作成。人間レビューと未決定事項の判断が残る |
+
+### 計画時点との差分
+
+| 項目 | 現状 |
+|---|---|
+| v1.0 ベースライン | `v1.0.0` タグで確定済み |
+| Frontend / Backend | React・TypeScript・Vite / Node.js 26・TypeScript |
+| データベース | AWS 公式 DynamoDB Local |
+| AWS 連携 | AWS Emulator の S3 / SQS 互換 API。初期案にあった「自前エミュレータ」ではなく、承認済み仕様の AWS Emulator を使用 |
+| テスト実行 | Docker Compose と Playwright。Node.js と Chromium はコンテナ内で利用 |
+| 旧候補技術 | PostgreSQL と LocalStack は採用していない（`REQ-009` の制約） |
+| Phase 5 の残課題 | 品質観点の未カバー項目と未決定事項を運用評価に記録。レポート作成は完了したが、人間レビューは未完了 |
+
+各 Phase の「完了」は記録された成果物の作成状況を示し、人間によるレビュー・承認済みであることを意味しません。
