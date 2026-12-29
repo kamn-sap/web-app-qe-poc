@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Web Application Quality Engineering PoC の概要、進捗、仕様・検証成果物へのポータル">
+    <title>Web Application Quality Engineering PoC</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+        color: #172b4d;
+        background: #f5f7fa;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --blue: #1769aa;
+        --line: #d8e0ea;
+        --muted: #52657a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; line-height: 1.65; }
+      a { color: var(--blue); }
+      a:focus-visible { outline: 3px solid #f2a900; outline-offset: 3px; }
+      header { padding: 3.5rem max(1.25rem, calc((100vw - 1120px) / 2)); color: white; background: #123b63; }
+      header a { color: #d8edff; }
+      header p { max-width: 760px; }
+      h1 { margin: 0 0 0.75rem; font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.15; }
+      h2 { margin-top: 0; font-size: 1.5rem; }
+      h3 { margin-bottom: 0.35rem; font-size: 1.05rem; }
+      main { width: min(1120px, calc(100% - 2.5rem)); margin: 2rem auto 4rem; }
+      section { margin: 1.5rem 0; padding: 1.5rem; border: 1px solid var(--line); border-radius: 14px; background: white; }
+      .eyebrow { margin: 0 0 0.5rem; color: #b9dcf8; font-weight: 700; letter-spacing: 0.08em; }
+      .summary { font-size: 1.15rem; }
+      .stats, .phases, .link-grid { display: grid; gap: 1rem; }
+      .stats { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+      .stat, .phase, .link-group { padding: 1rem; border: 1px solid var(--line); border-radius: 10px; }
+      .stat strong { display: block; font-size: 1.3rem; }
+      .phases { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+      .phase p, .link-group p { margin: 0.25rem 0; color: var(--muted); }
+      .status { font-weight: 700; }
+      .link-grid { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+      .link-group ul { margin: 0.65rem 0 0; padding-left: 1.25rem; }
+      .link-group li { margin: 0.35rem 0; overflow-wrap: anywhere; }
+      pre.mermaid { overflow-x: auto; padding: 1rem; border-radius: 8px; background: #f5f7fa; }
+      footer { padding: 1.25rem; color: var(--muted); text-align: center; }
+
+      @media (max-width: 600px) {
+        header { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+        section { padding: 1rem; }
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  </head>
+  <body>
+    <header>
+      <p class="eyebrow">QUALITY ENGINEERING PoC</p>
+      <h1>Web Application Quality Engineering</h1>
+      <p class="summary">変更要求からテスト設計・実装・検証・PR までをつなぎ、人間のレビューで品質を確かめるための PoC です。</p>
+      <p><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/README.md">README を GitHub で読む</a></p>
+    </header>
+
+    <main>
+      <section aria-labelledby="overview-title">
+        <h2 id="overview-title">プロジェクト概要</h2>
+        <p>タスク管理 Web アプリを対象に、承認済み仕様を基準とした品質保証サイクルを実践します。アプリは React / TypeScript のフロントエンド、Node.js backend、DynamoDB Local、AWS Emulator（S3 / SQS）で構成し、Docker Compose と Playwright で検証します。</p>
+        <div class="stats">
+          <div class="stat"><strong>v1.0.0</strong>ベースライン確定済み</div>
+          <div class="stat"><strong>3 サイクル</strong>Phase 4 改善サイクル完了</div>
+          <div class="stat"><strong>Phase 5</strong>運用評価レポート作成済み</div>
+        </div>
+      </section>
+
+      <section aria-labelledby="progress-title">
+        <h2 id="progress-title">フェーズ進捗</h2>
+        <div class="phases">
+          <article class="phase"><h3>Phase 0 — プロジェクト基盤</h3><p><span class="status">✅ 完了</span> Instructions、Skills、Templates を整備。</p></article>
+          <article class="phase"><h3>Phase 1 — アプリ v1.0</h3><p><span class="status">✅ 完了</span> v1.0.0 をベースラインとして確定。</p></article>
+          <article class="phase"><h3>Phase 2 — 品質観点</h3><p><span class="status">✅ 完了</span> 40 副特性の品質観点マスターを管理。</p></article>
+          <article class="phase"><h3>Phase 3 — テスト基盤</h3><p><span class="status">✅ 完了</span> Docker Compose、Playwright、CI を整備。</p></article>
+          <article class="phase"><h3>Phase 4 — 改善サイクル</h3><p><span class="status">✅ 完了</span> 優先度、添付制限、SQS 信頼性の 3 サイクルを実施。</p></article>
+          <article class="phase"><h3>Phase 5 — 仮運用・評価</h3><p><span class="status">🚧 評価レポート作成済み</span> 人間レビューと未決定事項の判断が残っています。</p></article>
+        </div>
+        <pre><code class="language-mermaid">flowchart LR
+    P0["Phase 0 基盤"] --> P1["Phase 1 v1.0"]
+    P1 --> P2["Phase 2 品質観点"]
+    P2 --> P3["Phase 3 テスト基盤"]
+    P3 --> P4["Phase 4 3サイクル完了"]
+    P4 --> P5["Phase 5 評価・人間レビュー"]</code></pre>
+      </section>
+
+      <section aria-labelledby="latest-title">
+        <h2 id="latest-title">最新の運用評価</h2>
+        <p><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/operations/operations-evaluation-v1.md">Phase 5 運用評価レポート v1.0</a> — 3 改善サイクルの証跡、品質観点カバレッジ、残存リスクをまとめています。</p>
+      </section>
+
+      <section aria-labelledby="artifacts-title">
+        <h2 id="artifacts-title">成果物</h2>
+        <div class="link-grid">
+          <article class="link-group">
+            <h3>プロジェクトと要件</h3>
+            <ul>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/plan.md">計画書 v0.1</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/AGENTS.md">エージェント運用ルール</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/.github/copilot-instructions.md">Copilot instructions</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/requirements/README.md">要件一覧</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/requirements/requirements-v1.0.md">要件定義 v1.0</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/requirements/change-analysis-phase1-v1.0.md">Phase 1 変更分析</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/requirements/change-analysis-aws-emulator-f009-f010.md">AWS Emulator 変更分析</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/requirements/change-analysis-cr-001.md">CR-001 変更分析</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/requirements/change-analysis-cr-002.md">CR-002 変更分析</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/requirements/change-analysis-cr-003.md">CR-003 変更分析</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/requirements/change-analysis-cr-004.md">CR-004 変更分析</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/requirements/change-analysis-cr-005.md">CR-005 変更分析</a></li>
+            </ul>
+          </article>
+          <article class="link-group">
+            <h3>仕様と品質モデル</h3>
+            <ul>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/specifications/README.md">機能仕様一覧</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/specifications/functional-specifications-v1.0.md">機能仕様 v1.0</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/architecture/README.md">アーキテクチャ成果物一覧</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/architecture/architecture-v1.0.md">アーキテクチャ v1.0</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/architecture/api-specification-v1.0.yaml">API 仕様</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/architecture/database-design-v1.0.md">データベース設計</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/architecture/aws-integration-v1.0.md">AWS 連携仕様</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/quality-model/README.md">品質モデルの説明</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/quality-model/quality-viewpoints.yaml">品質観点 QV-001〜040</a></li>
+            </ul>
+          </article>
+          <article class="link-group">
+            <h3>テスト設計</h3>
+            <ul>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/test-design/README.md">テスト設計一覧</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/test-design/phase-0-foundation-test-design.md">TD-001 Phase 0</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/test-design/v1.0-test-design.md">TD-002 v1.0</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/test-design/aws-emulator-f009-f010-test-design.md">TD-003 AWS Emulator</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/test-design/phase3-e2e-test-design.md">TD-004 Phase 3</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/test-design/cr-001-test-design.md">TD-005 CR-001</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/test-design/cr-002-test-design.md">TD-006 CR-002</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/test-design/cr-003-test-design.md">TD-007 CR-003</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/test-design/cr-004-test-design.md">TD-008 CR-004</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/test-design/cr-005-test-design.md">TD-009 CR-005</a></li>
+            </ul>
+          </article>
+          <article class="link-group">
+            <h3>実行結果と運用記録</h3>
+            <ul>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/operations/README.md">運用記録一覧</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/operations/phase-0-test-results.md">TR-001 Phase 0</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/operations/phase1-test-results.md">TR-002 Phase 1</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/operations/aws-emulator-f009-f010-test-results.md">TR-003 AWS Emulator</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/operations/phase3-e2e-test-results.md">TR-004 Phase 3</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/operations/cr-001-test-results.md">TR-005 CR-001</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/operations/cr-002-test-results.md">TR-006 CR-002</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/operations/cr-003-test-results.md">TR-007 CR-003</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/operations/cr-004-test-results.md">TR-008 CR-004</a></li>
+              <li><a href="https://github.com/kamn-sap/web-app-qe-poc/blob/main/docs/operations/operations-evaluation-v1.md">Phase 5 運用評価 v1.0</a></li>
+            </ul>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer>このページはプロジェクトの案内ポータルです。仕様・記録の本文は GitHub 上で確認してください。</footer>
+    <script>
+      const mermaidBlocks = document.querySelectorAll("pre > code.language-mermaid");
+      for (const block of mermaidBlocks) {
+        const pre = block.parentElement;
+        if (pre) {
+          pre.classList.add("mermaid");
+          pre.textContent = block.textContent ?? "";
+        }
+      }
+      mermaid.initialize({ startOnLoad: false, securityLevel: "strict" });
+      mermaid.run({ nodes: document.querySelectorAll("pre.mermaid") });
+    </script>
+  </body>
+</html>
