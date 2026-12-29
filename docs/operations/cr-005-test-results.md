@@ -23,7 +23,7 @@
 | `TC-051` | ✅ 合格 | login は204、応答本文なし。セッションCookieに `HttpOnly` と `SameSite=Strict` を確認。 | Backend `auth.test.ts` |
 | `TC-052` | ✅ 合格 | Cookie値を改変した `/api/auth/me` は401。OpenAPI の Unauthorized エラー形状を確認し、ユーザー情報は返らない。 | Backend `auth.test.ts` |
 | `TC-053` | ✅ 合格 | Compose 設定検証、および Backend / Frontend イメージのビルドが成功。 | Docker Compose 出力 |
-| `TC-054` | ✅ 合格 | Pages 内の43個のリンクは `blob/main` 形式でローカルファイルに対応。Mermaid CDN と描画 hook を検出。Chromium で Mermaid SVG 1件を描画。 | `python3 scripts/check-pages.py`、Playwright Chromium |
+| `TC-054` | ✅ 合格 | Pages 内の45個のリンクは `blob/main` 形式でローカルファイルに対応。Mermaid CDN と描画 hook を検出。Chromium で Mermaid SVG 1件を描画。 | `python3 scripts/check-pages.py`、Playwright Chromium |
 
 ## 実行コマンドと結果
 
@@ -33,9 +33,9 @@
 | `docker compose run --build --rm backend npm test -- test/auth.test.ts` | 0 | Vitest 1ファイル4/4合格。既存 TC-002 / TC-009 を含む。TC-009 の依存障害ログは期待されたテスト出力で、テスト失敗ではない。 |
 | `docker compose config --quiet` | 0 | Compose 設定 valid。 |
 | `docker compose build backend frontend` | 0 | Backend / Frontend イメージのビルド成功。 |
-| `python3 scripts/check-pages.py` | 0 | 43リンク、GitHub `blob/main` URL、ローカル対象ファイル、Mermaid CDN/描画 hook を確認。 |
+| `python3 scripts/check-pages.py` | 0 | 45リンク、GitHub `blob/main` URL、ローカル対象ファイル、Mermaid CDN/描画 hook を確認。 |
 | `python3 -m http.server 8765 --bind 0.0.0.0 --directory site` と `curl --fail --silent --show-error http://127.0.0.1:8765/ \| head -n 8` | 0 | ローカル静的ページが HTTP 応答。 |
-| `docker run --rm --network host --entrypoint node web-app-qe-poc-e2e --input-type=module -e 'import { chromium } from "playwright"; const browser = await chromium.launch({ headless: true }); const page = await browser.newPage(); page.on("console", message => { if (message.type() === "error") console.error(message.text()); }); await page.goto("http://127.0.0.1:8765/", { waitUntil: "networkidle" }); await page.waitForFunction(() => document.querySelector("pre.mermaid svg"), null, { timeout: 20000 }); console.log(JSON.stringify({ title: await page.title(), renderedSvg: await page.locator("pre.mermaid svg").count(), diagramText: await page.locator("pre.mermaid").innerText() })); await browser.close();'` | 0 | Chromium の title は PoC 名、`pre.mermaid svg` は1件。diagram の Phase 0〜5 ラベルを DOM 上で確認し、console error は出力されなかった。 |
+| `docker run --rm --network host --entrypoint node web-app-qe-poc-e2e --input-type=module -e 'import { chromium } from "playwright"; const browser = await chromium.launch({ headless: true }); const page = await browser.newPage(); const errors = []; page.on("console", message => { if (message.type() === "error") errors.push(message.text()); }); await page.goto("http://127.0.0.1:8765/", { waitUntil: "networkidle" }); await page.waitForFunction(() => document.querySelector("pre.mermaid svg"), null, { timeout: 20000 }); console.log(JSON.stringify({ title: await page.title(), linkCount: await page.locator("a[href^=\"https://github.com/kamn-sap/web-app-qe-poc/blob/main/\"]").count(), renderedSvg: await page.locator("pre.mermaid svg").count(), errors })); await browser.close();'` | 0 | Chromium の title は PoC 名、45件のGitHubリンク、`pre.mermaid svg` 1件を確認。console error なし。 |
 | `git diff --check` | 0 | 対象差分の whitespace 検査成功。 |
 | Pull Request の Test / Docs check / GitHub Pages workflow | 未実行 | PR 作成後に実行し、結果はPRの検証欄で報告する。 |
 | Pages 公開 URL | 未実行 | `main` へのマージ後の GitHub Actions deployment でのみ確認可能。 |
