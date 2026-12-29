@@ -1,6 +1,7 @@
 # Change request analysis
 
 - Change ID: `CR-001`
+- GitHub Issue: [#13](https://github.com/kamn-sap/web-app-qe-poc/issues/13) (closed; retrospective traceability record)
 - Request: Add task priority (`high` / `medium` / `low`) to the v1.0.0 baseline
 - Requester: User
 - Date: 2026-12-28

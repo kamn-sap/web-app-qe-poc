@@ -29,6 +29,7 @@
 | ファイル | 内容 |  
 |---|---|  
 | [quality-viewpoints.yaml](./quality-viewpoints.yaml) | テスト観点マスター（副特性ごとに `QV-*`） |  
+| [review-static-qv-checklist-cr-005.md](./review-static-qv-checklist-cr-005.md) | TD-009 のレビュー・静的確認11副特性の結果・根拠（要人間レビュー） |
   
 ## 🏷️ 格納ルール  
   

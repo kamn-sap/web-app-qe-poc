@@ -11,6 +11,7 @@
 | --- | --- | --- |
 | v1.0 | 2026-12-29 | Phase 5 の改善サイクル評価と初回品質観点カバレッジを記録。 |
 | CR-005 | 2026-12-29 | `QV-025` をテストでカバー、`QV-034` を部分カバーに更新。その他23副特性の分類・レビュー結果を追加。詳細は [TR-009](./cr-005-test-results.md) と [確認チェックリスト](./qv-uncovered-review-checklist.md)。 |
+| CR-006 | 2026-12-29 | TD-009のレビュー・静的確認11副特性について、手順・証拠・判定保留を[品質モデルのチェックリスト](../quality-model/review-static-qv-checklist-cr-005.md)と[TR-010](./cr-006-qv-review-results.md)に記録。合否は人間レビュー待ち。 |
 
 ## 概要
 
@@ -55,26 +56,26 @@ flowchart LR
 
 ## 2. 品質観点カバレッジ
 
-品質観点マスターの40副特性に対し、CR-005 までの TC 実行記録で14副特性をカバーし、3副特性に部分的な検証があります。残る23副特性はレビュー・静的確認待ち、または現行 PoC の対象外です。CR-004 の結果は[TR-008](./cr-004-test-results.md)、CR-005 の結果と分類は[TR-009](./cr-005-test-results.md)および[確認チェックリスト](./qv-uncovered-review-checklist.md)に記録しています。
+品質観点マスターの40副特性に対し、CR-005 までの TC 実行記録で14副特性をカバーし、3副特性に部分的な検証があります。レビュー・静的確認対象11副特性は手順と証拠を確認しましたが、適合判定は全件保留でカバレッジには算入していません。残る12副特性は現行 PoC の対象外です。CR-004 の結果は[TR-008](./cr-004-test-results.md)、CR-005 の結果と分類は[TR-009](./cr-005-test-results.md)および[確認チェックリスト](./qv-uncovered-review-checklist.md)に記録し、11件の個別確認は[品質モデルのチェックリスト](../quality-model/review-static-qv-checklist-cr-005.md)を参照してください。
 
 | 品質特性 | 副特性 | QV | カバレッジ | 根拠 / 未カバー理由 |
 | --- | --- | --- | --- | --- |
 | 機能適合性 | Functional completeness（機能網羅性） | QV-001 | ✅ カバー | TC-027〜032、TC-044などの承認済み機能フロー |
 | 機能適合性 | Functional correctness（機能正確性） | QV-002 | ✅ カバー | API/VitestとE2Eで入力、状態、永続化を検証 |
-| 機能適合性 | Functional appropriateness（機能適切性） | QV-003 | 未カバー | 業務目的適合性の利用者レビューは未実施 |
+| 機能適合性 | Functional appropriateness（機能適切性） | QV-003 | 🔍 要人間レビュー | 画面操作と仕様を照合。利用者評価・合格基準がなく判定保留（[チェックリスト](../quality-model/review-static-qv-checklist-cr-005.md)） |
 | 性能効率性 | Time behaviour（時間挙動） | QV-004 | 🟡 部分カバー | TR-008で主要APIを逐次測定し、p50/p95/最大値を記録。性能目標・負荷条件、同時負荷試験は未承認・未実施 |
 | 性能効率性 | Resource utilization（資源使用） | QV-005 | 未カバー | CPU/メモリ/通信量の計測基準と試験未実施 |
 | 性能効率性 | Capacity（容量） | QV-006 | 未カバー | 容量目標と負荷試験未実施 |
 | 互換性 | Co-existence（共存性） | QV-007 | 未カバー | 他アプリとの同時利用試験未実施 |
 | 互換性 | Interoperability（相互運用性） | QV-008 | ✅ カバー | S3/SQS/DynamoDB連携とE2Eで検証 |
-| 操作性 | Appropriateness recognizability（目的認識性） | QV-009 | 未カバー | 初回利用者レビュー未実施 |
-| 操作性 | Learnability（習得性） | QV-010 | 未カバー | 新規利用者の作業完了評価未実施 |
+| 操作性 | Appropriateness recognizability（目的認識性） | QV-009 | 🔍 要人間レビュー | 画面ラベルを確認。初回利用者の識別評価はなく判定保留（[チェックリスト](../quality-model/review-static-qv-checklist-cr-005.md)） |
+| 操作性 | Learnability（習得性） | QV-010 | 🔍 要人間レビュー | READMEの操作案内を確認。新規利用者のタスク評価はなく判定保留（[チェックリスト](../quality-model/review-static-qv-checklist-cr-005.md)） |
 | 操作性 | Operability（操作性） | QV-011 | ✅ カバー | 既存E2Eと優先度/添付操作でカバー |
 | 操作性 | User error protection（利用者エラー保護） | QV-012 | ✅ カバー | 入力境界、無効値、添付拒否のUI/API検証 |
-| 操作性 | User engagement（利用者関与） | QV-013 | 未カバー | 利用者評価未実施 |
+| 操作性 | User engagement（利用者関与） | QV-013 | 🔍 要人間レビュー | 状態・エラー表示を確認。利用者評価はなく判定保留（[チェックリスト](../quality-model/review-static-qv-checklist-cr-005.md)） |
 | 操作性 | Inclusivity（包括性） | QV-014 | 🟡 部分カバー | TR-008でログイン・タスク一覧をaxe自動検査。キーボード、支援技術、手動評価、正式なWCAG適合判定は未実施 |
-| 操作性 | User assistance（利用支援） | QV-015 | 未カバー | ヘルプ/エラーメッセージの体系的レビュー未実施 |
-| 操作性 | Self-descriptiveness（自己記述性） | QV-016 | 未カバー | UI自己記述性レビュー未実施 |
+| 操作性 | User assistance（利用支援） | QV-015 | 🔍 要人間レビュー | ラベル・制約・エラー文言を確認。質問セットと十分性基準がなく判定保留（[チェックリスト](../quality-model/review-static-qv-checklist-cr-005.md)） |
+| 操作性 | Self-descriptiveness（自己記述性） | QV-016 | 🔍 要人間レビュー | 見出し・ラベル・状態表示を確認。利用者理解の評価がなく判定保留（[チェックリスト](../quality-model/review-static-qv-checklist-cr-005.md)） |
 | 信頼性 | Faultlessness（無欠陥性） | QV-017 | ✅ カバー | SQS正常処理、リトライ、重複処理を検証 |
 | 信頼性 | Availability（可用性） | QV-018 | 未カバー | 稼働率目標と測定期間がなく可用性試験未実施 |
 | 信頼性 | Fault tolerance（障害許容性） | QV-019 | ✅ カバー | S3停止、SQS失敗、リトライ/DLQを検証 |
@@ -84,13 +85,13 @@ flowchart LR
 | セキュリティ | Non-repudiation（否認防止） | QV-023 | 未カバー | 操作の否認防止証跡要件と監査ログ未実装 |
 | セキュリティ | Accountability（説明責任） | QV-024 | 未カバー | 利用者/プロセス主体の監査追跡要件未実施 |
 | セキュリティ | Authenticity（真正性） | QV-025 | ✅ カバー | TC-051/052で仕様上のセッションCookie属性と改変Cookie拒否を検証。対象はPoC認証契約であり、本番認証基盤・通信経路の脅威検証は未実施（[TR-009](./cr-005-test-results.md)） |
-| セキュリティ | Resistance（耐性） | QV-026 | 未カバー | 体系的脅威分析と攻撃試験未実施 |
-| 保守性 | Modularity（モジュール性） | QV-027 | 未カバー | コード構造レビュー未実施 |
-| 保守性 | Reusability（再利用性） | QV-028 | 未カバー | 複数アプリへの再利用レビュー未実施 |
+| セキュリティ | Resistance（耐性） | QV-026 | 🔍 要人間レビュー | 認証境界と実装を確認。脅威モデル・攻撃範囲がなく判定保留（[チェックリスト](../quality-model/review-static-qv-checklist-cr-005.md)） |
+| 保守性 | Modularity（モジュール性） | QV-027 | 🔍 要人間レビュー | アーキテクチャと責務別モジュールを確認。適合基準がなく判定保留（[チェックリスト](../quality-model/review-static-qv-checklist-cr-005.md)） |
+| 保守性 | Reusability（再利用性） | QV-028 | 🔍 要人間レビュー | 共通helperを確認。再利用範囲・基準がなく判定保留（[チェックリスト](../quality-model/review-static-qv-checklist-cr-005.md)） |
 | 保守性 | Analysability（解析性） | QV-029 | ✅ カバー | 要件、仕様、設計、TC、TR、失敗ログが相互リンク |
-| 保守性 | Modifiability（変更容易性） | QV-030 | 未カバー | 個別レビューは実施したが体系的な変更容易性試験は未実施 |
+| 保守性 | Modifiability（変更容易性） | QV-030 | 🔍 要人間レビュー | 変更成果物の追跡経路を確認。測定可能な合格基準がなく判定保留（[チェックリスト](../quality-model/review-static-qv-checklist-cr-005.md)） |
 | 保守性 | Testability（試験容易性） | QV-031 | ✅ カバー | Compose分離環境、再現コマンド、証跡とbounded polling |
-| 柔軟性 | Adaptability（環境適応性） | QV-032 | 未カバー | 承認済みブラウザ/OSマトリクスがなく未実施 |
+| 柔軟性 | Adaptability（環境適応性） | QV-032 | 🔍 要人間レビュー | Chromium設定を確認。承認済み環境マトリクスがなく未評価。QVマスターのE2EとTD-009のレビュー分類の不一致も要判断（[チェックリスト](../quality-model/review-static-qv-checklist-cr-005.md)） |
 | 柔軟性 | Scalability（拡張性） | QV-033 | 未カバー | 負荷拡張目標とスケール試験未実施 |
 | 柔軟性 | Installability（導入性） | QV-034 | 🟡 部分カバー | TC-053でCompose設定とBackend/Frontendイメージbuildを確認。本番導入・更新・アンインストールは未検証（[TR-009](./cr-005-test-results.md)） |
 | 柔軟性 | Replaceability（置換性） | QV-035 | 未カバー | エミュレーター以外への置換検証未実施 |
@@ -161,6 +162,6 @@ plan.mdの「各Cycleで測定する項目」は [§10](../../plan.md) にあり
 
 ## 結論
 
-CR-005 のテスト実行後、40副特性のうち14件をTCでカバー、`QV-004` / `QV-014` / `QV-034` の3件を部分カバー、残る23件はレビュー・静的確認待ちまたは現行PoC対象外として記録しました。CR-005 の詳細は [TR-009](./cr-005-test-results.md) と [確認チェックリスト](./qv-uncovered-review-checklist.md) を参照してください。PR #9 の `test` と `Markdown links` は当時の最新headで成功し、CI artifactも取得済みです。性能は単一利用者の逐次測定であり、提案閾値は未承認です。アクセシビリティは指定ルールの自動検査であり、適合表明ではありません。ブラウザマトリクス、手動/支援技術のアクセシビリティ評価、残る利用者中心の操作性評価、セキュリティ監査、本番AWS運用は今後の課題です。
+CR-005 のテスト実行後、40副特性のうち14件をTCでカバーし、`QV-004` / `QV-014` / `QV-034` の3件を部分カバーとしました。TD-009のレビュー・静的確認11件は手順・証拠を記録しましたが、適合判定はすべて保留でカバレッジには算入していません。残る12件は現行PoC対象外として記録しています。詳細は [TR-009](./cr-005-test-results.md)、[確認チェックリスト](./qv-uncovered-review-checklist.md)、[11件の個別確認](../quality-model/review-static-qv-checklist-cr-005.md)を参照してください。PR #9 の `test` と `Markdown links` は当時の最新headで成功し、CI artifactも取得済みです。性能は単一利用者の逐次測定であり、提案閾値は未承認です。アクセシビリティは指定ルールの自動検査であり、適合表明ではありません。ブラウザマトリクス、手動/支援技術のアクセシビリティ評価、残る利用者中心の操作性評価、セキュリティ監査、本番AWS運用は今後の課題です。
 
 このレポートは証跡に基づく事実のみを記録し、未計測項目を推測していません。人間レビューで未決定事項を判断し、承認の可否を決定してください。

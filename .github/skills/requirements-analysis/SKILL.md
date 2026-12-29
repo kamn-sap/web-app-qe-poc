@@ -15,7 +15,7 @@ description: Analyze a change request against approved requirements and specific
 
 ## 入力
 
-- 変更要求または GitHub Issue。
+- 起票済みの GitHub Issue（必須）。Issue 番号と CR-ID が相互に紐付き、背景・変更内容・受入基準が記録されていること。未起票の依頼は分析に着手せず、先に Issue を起票する。
 - `docs/requirements/` の承認済み要件と、`docs/specifications/` および `docs/architecture/` の承認済み v1.0 仕様。
 - `docs/quality-model/quality-viewpoints.yaml` の該当する品質観点。
 

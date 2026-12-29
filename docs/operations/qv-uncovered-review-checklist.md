@@ -4,6 +4,7 @@
 - 変更分析: [CR-005](../requirements/change-analysis-cr-005.md)
 - テスト設計: [TD-009](../test-design/cr-005-test-design.md)
 - 実行記録: [TR-009](./cr-005-test-results.md)
+- レビュー・静的確認11件の詳細記録: [quality-model チェックリスト](../quality-model/review-static-qv-checklist-cr-005.md)
 - 確認日: 2026-12-29
 - 確認者: Copilot SDK in VS Code（人間レビュー前）
 

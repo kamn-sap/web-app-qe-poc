@@ -1,6 +1,7 @@
 # Change request analysis
 
 - Change ID: `CR-002`
+- GitHub Issue: [#14](https://github.com/kamn-sap/web-app-qe-poc/issues/14) (closed; retrospective traceability record)
 - Request: Change attachment size limit and restrict permitted Content-Type values
 - Requester: User
 - Date: 2026-12-28

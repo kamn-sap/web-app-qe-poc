@@ -26,6 +26,7 @@
 | `TD-007` | CR-003 SQS 信頼性 テスト設計 | CR-003 | 2026-12-29 | Draft（人間レビュー前） | [cr-003-test-design.md](./cr-003-test-design.md) |
 | `TD-008` | CR-004 品質証跡改善 テスト設計 | CR-004 | 2026-12-29 | Draft（実装・ローカル実行済み、人間レビュー前） | [cr-004-test-design.md](./cr-004-test-design.md) |
 | `TD-009` | CR-005 Pages・品質観点カバレッジ テスト設計 | CR-005 | 2026-12-29 | Draft（TC-051〜054実装・ローカル実行済み、人間レビュー前） | [cr-005-test-design.md](./cr-005-test-design.md) |
+| `TD-010` | CR-006 Issue運用・QV確認記録 テスト設計 | CR-006 | 2026-12-29 | Draft（文書確認実施、人間レビュー前） | [cr-006-test-design.md](./cr-006-test-design.md) |
 
 新しいテスト設計を作成した場合は、この表に ID、タイトル、関連 CR、作成日、ステータス、ファイルへの相対リンクを追記し、作成日昇順を保ってください。
 

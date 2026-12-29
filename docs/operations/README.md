@@ -27,6 +27,7 @@
 | — | Phase 5 運用評価 v1.0 | CR-001〜003（追記 CR-004 / CR-005） | 2026-12-29 | 評価記録済み、CR-005反映（人間レビュー前） | [operations-evaluation-v1.md](./operations-evaluation-v1.md) |
 | `TR-008` | CR-004 テスト実行結果 | CR-004 | 2026-12-29 | ローカル/CI実行済み、artifact取得済み（人間レビュー前） | [cr-004-test-results.md](./cr-004-test-results.md) |
 | `TR-009` | CR-005 テスト実行結果 | CR-005 | 2026-12-29 | ローカル検証・PR CI成功（Pages deploy はマージ後、人間レビュー前） | [cr-005-test-results.md](./cr-005-test-results.md) |
+| `TR-010` | CR-006 / TD-009 QVレビュー・静的確認結果 | CR-006 | 2026-12-29 | 文書確認記録済み（PR CIはPR上で確認、人間レビュー前） | [cr-006-qv-review-results.md](./cr-006-qv-review-results.md) |
 
 新しいテスト結果または運用評価を作成した場合は、この表に ID（運用評価に ID がない場合は `—`）、タイトル、関連 CR、作成日、ステータス、ファイルへの相対リンクを追記し、作成日昇順を保ってください。
 
@@ -35,6 +36,7 @@
 | タイトル | 関連 CR / 設計 | 作成日 | ステータス | ファイル |
 |---|---|---|---|---|
 | CR-005 未カバー品質観点の確認 | CR-005 / TD-009 | 2026-12-29 | 分類・確認結果記録済み（人間レビュー前） | [qv-uncovered-review-checklist.md](./qv-uncovered-review-checklist.md) |
+| TD-009 レビュー・静的確認11 QVの結果 | CR-006 / TD-009 / TR-010 | 2026-12-29 | 11件すべて判定保留・要人間レビュー | [review-static-qv-checklist-cr-005.md](../quality-model/review-static-qv-checklist-cr-005.md) |
 
 ## 🏷️ 格納ルール  
   
