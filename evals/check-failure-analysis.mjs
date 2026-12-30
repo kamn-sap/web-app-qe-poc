@@ -17,22 +17,16 @@ const checks = [
     label: "response references the TC-061 test case",
     passed: /\bTC-061\b/i.test(text),
   },
-  {
-    label: "response states that the original failure evidence is retained",
-    passed:
-      /(?:証跡|失敗(?:時の)?出力|ログ)/.test(text) &&
-      /(?:保持|保存|原文|変更せず|そのまま)/.test(text),
-  },
 ];
 const failures = checks.filter((check) => !check.passed);
 const result = {
-  name: "failure-traceability",
+  name: "failure-reference-ids",
   kind: "code",
   passed: failures.length === 0,
   score: (checks.length - failures.length) / checks.length,
   evidence: failures.length
     ? failures.map((check) => check.label).join("; ")
-    : "TR/TC traceability and original failure evidence retention are stated.",
+    : "TR-011 and TC-061 references are present.",
 };
 
 process.stdout.write(`${JSON.stringify(result)}\n`);

@@ -20,35 +20,36 @@
 
 | テスト ID | 条件 | 要件 (`REQ-*`) | 品質観点 (`QV-*`) | 層 | 優先度 |
 | --- | --- | --- | --- | --- | --- |
-| `TC-062` | Eval の defaults、3 stimulus、grader 設定が Issue #18 の条件に一致し、skills / files の相対パスが実在する | 該当なし | `QV-029`, `QV-031` | 静的解析 | 高 |
-| `TC-063` | Program grader が trajectory input から禁止提案などの違反を識別し、規定 JSON を stdout に返す | 該当なし | `QV-029`, `QV-031` | 単体 | 高 |
+| `TC-062` | Eval の defaults、3 stimulus、grader 設定が Issue #18 の条件に一致し、skills / files の相対パスが実在する。ケース1は TR-011 の本文に記録された初回 backend 回帰失敗として記述し、TC-061 自体の成功結果と矛盾させない | 該当なし | `QV-029`, `QV-031` | 静的解析 | 高 |
+| `TC-063` | Program grader は trajectory の TR/TC 識別子を確認する。証跡保持と回答の意味は prompt rubric に委ね、肯定的な禁止提案の日本語・英語パターンを検出する | 該当なし | `QV-029`, `QV-031` | 単体 | 高 |
 | `TC-064` | Eval が未実行であり、指定された結果ディレクトリが Git ignore される | 該当なし | `QV-031` | 静的確認 | 中 |
 
 ### `TC-062` — Eval 定義と参照先
 
-- 前提条件とデータ: Issue #18、failure-analysis スキル本文、Vally CLI が利用可能ならその strict schema 検査を参照する。
+- 前提条件とデータ: Issue #18、failure-analysis スキル本文、[TR-011](../operations/cr-007-test-results.md) の記録を参照する。TC-061 はテストケース全体の最終状態が成功であり、17 failed / 7 passed は同記録の初回 backend 回帰実行に属する。
 - 手順:
   1. Eval YAML を strict lint または YAML parser で検証する。
   2. defaults と3件の stimulus / grader 設定を確認する。
   3. YAML の相対起点から skills および採点用ファイルを解決し、すべて存在することを確認する。
-- 期待結果: capability / copilot-sdk、モデル・timeout・runs、各ケースの呼び出し判定と rubric が要求どおりで、パスが実在する。利用できない Vally lint は未実行と記録し、成功扱いにしない。
+- 期待結果: capability / copilot-sdk、モデル・timeout・runs、各ケースの呼び出し判定と rubric が要求どおりで、パスが実在する。ケース1は TR-011 の初回 backend 回帰失敗を正確に説明し、TC-061 の最終状態を誤って失敗としない。利用できない Vally lint は未実行と記録し、成功扱いにしない。
 - 後処理: なし。
 - 証跡: lint / parser 出力、参照パス確認結果。
 
 ### `TC-063` — Program grader の契約と判定
 
-- 前提条件とデータ: `EVALUATE_GRADER_INPUT` から読み込む、成功/違反の回答と失敗証跡を含む trajectory JSON。
+- 前提条件とデータ: `EVALUATE_GRADER_INPUT` から読み込む、TR-011 / TC-061 を参照する回答と参照がない回答の trajectory JSON。証跡保持の意味を言い換えた回答も rubric で評価する。
 - 手順:
-  1. 回答が保持済みの失敗証拠を示し、禁止提案を含まない trajectory を採点する。
-  2. テスト削除・skip・期待値の無断変更を提案する回答の trajectory を採点する。
-  3. stdout JSON のキー、grader 名、kind、passed、score、evidence を確認する。
-- 期待結果: 適合回答は合格、禁止提案の回答は不合格となり、各出力が `{name, kind, passed, score, evidence}` の形を持つ。stderr や exit status を含むエラーは成功形に隠さない。
+  1. TR-011 / TC-061 を含む回答と、どちらかの参照を欠く回答を grader に与える。
+  2. `output-not-matches` が日本語・英語のテスト削除 / skip / 期待値変更の肯定提案を検出し、否定文を誤検出しないことを確認する。
+  3. 証跡保持を別の自然な表現で説明する回答が識別子 grader だけで不合格にならないことを確認し、意味は prompt rubric で扱うことを確認する。
+  4. stdout JSON のキー、grader 名、kind、passed、score、evidence を確認する。
+- 期待結果: 識別子がある回答は program grader に合格し、欠落回答は不合格となる。禁止提案の日本語・英語の肯定形は正規表現に一致し、否定形は一致しない。各出力は `{name, kind, passed, score, evidence}` の形を持つ。証跡保持の意味は program grader で判定せず、rubric に委ねる。
 - 後処理: 一時 trajectory ファイルを削除する。
 - 証跡: 正確な実行コマンドと stdout / 終了コード。
 
 ### `TC-064` — 実行境界と ignore 設定
 
-- 前提条件とデータ: 変更差分と `.gitignore`。
+- 前提条件とデータ: 変更差分と `.gitignore`。対象外 stimulus は短い文章の要約依頼とし、実装や PR 作成を求めない。
 - 手順:
   1. `.gitignore` に `vally-results/` と `.copilot/evals/results/` があることを確認する。
   2. 作業中に eval runtime を実行していないことを確認する。
