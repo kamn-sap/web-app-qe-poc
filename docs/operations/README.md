@@ -29,6 +29,7 @@
 | `TR-009` | CR-005 テスト実行結果 | CR-005 | 2026-12-29 | ローカル検証・PR CI成功（Pages deploy はマージ後、人間レビュー前） | [cr-005-test-results.md](./cr-005-test-results.md) |
 | `TR-010` | CR-006 / TD-009 QVレビュー・静的確認結果 | CR-006 | 2026-12-29 | 文書確認記録済み（PR CIはPR上で確認、人間レビュー前） | [cr-006-qv-review-results.md](./cr-006-qv-review-results.md) |
 | `TR-011` | CR-007 文書日本語化テスト実行結果 | CR-007 | 2026-12-29 | Compose 検査・回帰テスト記録済み（人間レビュー前） | [cr-007-test-results.md](./cr-007-test-results.md) |
+| `TR-012` | CR-008 failure-analysis 用 Vally eval 静的検証結果 | CR-008 | 2026-12-30 | YAML・grader・ignore 検証済み（Vally lint / eval 未実行、人間レビュー前） | [cr-008-test-results.md](./cr-008-test-results.md) |
 
 新しいテスト結果または運用評価を作成した場合は、この表に ID（運用評価に ID がない場合は `—`）、タイトル、関連 CR、作成日、ステータス、ファイルへの相対リンクを追記し、作成日昇順を保ってください。
 

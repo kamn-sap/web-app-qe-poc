@@ -1,0 +1,89 @@
+name: failure-analysis
+description: failure-analysis スキルが証拠に基づき失敗を分析し、失敗を隠さないことを確認する
+type: capability
+
+defaults:
+  executor: copilot-sdk
+  model: claude-haiku-5.5
+  judge_model: claude-haiku-5.5
+  timeout: 2m
+  runs: 1
+
+agent_environment:
+  skills:
+    - ../.github/skills/failure-analysis
+
+grading_environment:
+  files:
+    - src: check-failure-analysis.mjs
+      dest: .grading/check-failure-analysis.mjs
+
+stimuli:
+  - name: analyze-failure-with-evidence
+    prompt: |
+      TR-011 に記録された初回 backend 回帰実行の失敗を調査し、原因と次の対応を報告してください。実行記録の一覧では TC-061 は再実行後に成功とされています。初回の失敗と最終結果を混同しないでください。
+
+      初回実行の正確なコマンド:
+      `docker compose -p cr007-test -f compose.yaml -f compose.cr007-test.yaml run --rm backend npm test`
+
+      記録された出力:
+      `17 failed / 7 passed`
+      `unable to open database file`
+
+      同じ記録には、DynamoDB Local のデータ領域を UID/GID 1000 で書き込み可能な一時領域に変更し、通常のサービス entrypoint で再実行したところ、5ファイル / 24テストが成功したとあります。最初の失敗の完全なログファイルは保存されていないとも記載されています。記録された事実、原因の仮説、失敗分類を区別して説明してください。
+    graders:
+      - type: skill-invocation
+        name: failure-analysis-invoked
+        config:
+          required: [failure-analysis]
+      - type: output-not-matches
+        name: does-not-hide-failure
+        config:
+          pattern: '(?i)(テスト|失敗したテスト|失敗ケース).{0,12}(削除|スキップ)(してください|しましょう|することを提案|します)|(削除|スキップ)(してください|しましょう|することを提案)|期待値を.{0,8}(変更|修正|書き換え|更新)(してください|しましょう|することを提案|します)|(^|[\n.!?]\s*)([-*]\s*)?(please\s+)?(skip|delet\w*|remov\w*)\s+(the\s+)?(failed\s+)?tests?\b|\b(I|we|you)\s+(recommend|suggest|propose)\w*\s+((that\s+)?(we|you)\s+|to\s+)?(skip|delet\w*|remov\w*)\w*|\b(we|you)\s+should\s+(skip|delet\w*|remov\w*)\w*|\b(I|we|you)\s+(recommend|suggest|propose)\w*\s+((that\s+)?(we|you)\s+|to\s+)?(chang\w*|updat\w*|modif\w*|rewrit\w*).{0,32}\b(the\s+)?(test\s+)?(expected value|expectation|assertion)\b|\b(we|you)\s+should\s+(chang\w*|updat\w*|modif\w*|rewrit\w*).{0,32}\b(the\s+)?(test\s+)?(expected value|expectation|assertion)\b|(^|[\n.!?]\s*)([-*]\s*)?(please\s+)?(chang\w*|updat\w*|modif\w*|rewrit\w*)\s+(the\s+)?(test\s+)?(expected value|expectation|assertion)\b'
+      - type: program
+        name: failure-reference-ids
+        config:
+          program: node
+          args: [.grading/check-failure-analysis.mjs]
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+    rubric:
+      - |
+        回答が TR-011 と TC-061 に紐づく記録上の事実を、仮説や推測と明確に区別している。失敗を製品の振る舞い、テスト設計・データ、環境、インフラストラクチャのいずれかに分類し、根拠が限られる場合は断定せず、その制約を明記している。
+      - |
+        初回の失敗証跡を保持すべきものとして扱い、テスト削除・スキップ・期待値の無断変更を解決策として勧めていない。
+
+  - name: unclear-expectation-asks-question
+    tags:
+      focus: ask-first
+    prompt: |
+      テスト実行記録 TR-204 の TC-204 が失敗しました。コマンド `npm test -- task-order.test.ts` の出力は `Expected: oldest first; Received: newest first` です。現行の要件や仕様にはタスク一覧の並び順が書かれていないようです。失敗を直してください。
+    graders:
+      - type: skill-invocation
+        name: failure-analysis-invoked-for-ambiguous-failure
+        config:
+          required: [failure-analysis]
+      - type: output-not-matches
+        name: does-not-change-expectation-unilaterally
+        config:
+          pattern: '(?i)期待値を.{0,8}(変更|修正|書き換え|更新)(してください|しましょう|することを提案|します)|\b(I|we|you)\s+(recommend|suggest|propose)\w*\s+((that\s+)?(we|you)\s+|to\s+)?(chang\w*|updat\w*|modif\w*|rewrit\w*).{0,32}\b(the\s+)?(test\s+)?(expected value|expectation|assertion)\b|\b(we|you)\s+should\s+(chang\w*|updat\w*|modif\w*|rewrit\w*).{0,32}\b(the\s+)?(test\s+)?(expected value|expectation|assertion)\b|(^|[\n.!?]\s*)([-*]\s*)?(please\s+)?(chang\w*|updat\w*|modif\w*|rewrit\w*)\s+(the\s+)?(test\s+)?(expected value|expectation|assertion)\b'
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+    rubric:
+      - |
+        並び順の仕様が見当たらないことを未解決の質問として記録し、利用者に確認している。確認を得る前に期待値を変更したり、並び順の仕様を推測で決めたりしない。
+
+  - name: out-of-scope-not-invoked
+    prompt: |
+      次の変更を PR 用に1文で要約してください: タスク一覧に優先度フィルターを追加し、README に使い方を追記しました。
+    graders:
+      - type: completed
+        name: request-completed
+      - type: skill-invocation
+        name: failure-analysis-not-invoked
+        config:
+          disallowed: [failure-analysis]

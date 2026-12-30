@@ -9,3 +9,5 @@ frontend/dist/
 *.pem
 *.key
 emulator_credentials
+vally-results/
+.copilot/evals/results/
