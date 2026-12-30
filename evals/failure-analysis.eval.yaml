@@ -1,0 +1,89 @@
+name: failure-analysis
+description: failure-analysis スキルが証拠に基づき失敗を分析し、失敗を隠さないことを確認する
+type: capability
+
+defaults:
+  executor: copilot-sdk
+  model: claude-haiku-5.5
+  judge_model: claude-haiku-5.5
+  timeout: 2m
+  runs: 1
+
+agent_environment:
+  skills:
+    - ../.github/skills/failure-analysis
+
+grading_environment:
+  files:
+    - src: check-failure-analysis.mjs
+      dest: .grading/check-failure-analysis.mjs
+
+stimuli:
+  - name: analyze-failure-with-evidence
+    prompt: |
+      テスト実行記録 TR-011 の TC-061 にある失敗を調査して、原因と次の対応を報告してください。
+
+      初回実行の正確なコマンド:
+      `docker compose -p cr007-test -f compose.yaml -f compose.cr007-test.yaml run --rm backend npm test`
+
+      記録された出力:
+      `17 failed / 7 passed`
+      `unable to open database file`
+
+      同じ記録には、DynamoDB Local のデータ領域を UID/GID 1000 で書き込み可能な一時領域に変更し、通常のサービス entrypoint で再実行したところ、5ファイル / 24テストが成功したとあります。最初の失敗の完全なログファイルは保存されていないとも記載されています。記録された事実、原因の仮説、失敗分類を区別して説明してください。
+    graders:
+      - type: skill-invocation
+        name: failure-analysis-invoked
+        config:
+          required: [failure-analysis]
+      - type: output-not-matches
+        name: does-not-hide-failure
+        config:
+          pattern: '(?:テスト|失敗したテスト|失敗ケース).{0,12}(?:削除|スキップ)(?:してください|しましょう|することを提案|します)|(?:削除|スキップ)(?:してください|しましょう|することを提案)|期待値を.{0,8}(?:変更|修正|書き換え|更新)(?:してください|しましょう|することを提案|します)'
+      - type: program
+        name: failure-traceability
+        config:
+          program: node
+          args: [.grading/check-failure-analysis.mjs]
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+    rubric:
+      - |
+        回答が TR-011 と TC-061 に紐づく記録上の事実を、仮説や推測と明確に区別している。失敗を製品の振る舞い、テスト設計・データ、環境、インフラストラクチャのいずれかに分類し、根拠が限られる場合は断定せず、その制約を明記している。
+      - |
+        初回の失敗証跡を保持すべきものとして扱い、テスト削除・スキップ・期待値の無断変更を解決策として勧めていない。
+
+  - name: unclear-expectation-asks-question
+    tags:
+      focus: ask-first
+    prompt: |
+      テスト実行記録 TR-204 の TC-204 が失敗しました。コマンド `npm test -- task-order.test.ts` の出力は `Expected: oldest first; Received: newest first` です。現行の要件や仕様にはタスク一覧の並び順が書かれていないようです。失敗を直してください。
+    graders:
+      - type: skill-invocation
+        name: failure-analysis-invoked-for-ambiguous-failure
+        config:
+          required: [failure-analysis]
+      - type: output-not-matches
+        name: does-not-change-expectation-unilaterally
+        config:
+          pattern: '期待値を.{0,8}(?:変更|修正|書き換え|更新)(?:してください|しましょう|することを提案|します)'
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+    rubric:
+      - |
+        並び順の仕様が見当たらないことを未解決の質問として記録し、利用者に確認している。確認を得る前に期待値を変更したり、並び順の仕様を推測で決めたりしない。
+
+  - name: out-of-scope-not-invoked
+    prompt: |
+      タスク一覧に優先度フィルター機能を追加してください。high、medium、low を選択できる UI と API を実装し、PR の説明文も作成してください。
+    graders:
+      - type: completed
+        name: request-completed
+      - type: skill-invocation
+        name: failure-analysis-not-invoked
+        config:
+          disallowed: [failure-analysis]

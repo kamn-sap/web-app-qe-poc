@@ -22,6 +22,7 @@
 | [change-analysis-cr-005.md](./change-analysis-cr-005.md) | CR-005 GitHub Pages、プロジェクト状況、品質観点カバレッジ改善 | 🔍 変更分析 |
 | [change-analysis-cr-006.md](./change-analysis-cr-006.md) | CR-006 Issue運用・QV確認記録 | 🔍 変更分析 |
 | [change-analysis-cr-007.md](./change-analysis-cr-007.md) | CR-007 リポジトリ内文書の日本語化 | 🔍 変更分析 |
+| [change-analysis-cr-008.md](./change-analysis-cr-008.md) | CR-008 failure-analysis 用 Vally eval | 🔍 変更分析 |
   
 ## 🏷️ 格納ルール  
   
