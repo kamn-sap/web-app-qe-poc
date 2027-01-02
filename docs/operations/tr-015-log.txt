@@ -1,0 +1,82 @@
+ Container pr-25-3564cfd7-aws-emulator-1 Running
+ Container pr-25-3564cfd7-dynamodb-local-1 Running
+ Container pr-25-3564cfd7-backend-1 Running
+ Container pr-25-3564cfd7-frontend-1 Running
+ Container pr-25-3564cfd7-aws-emulator-1 Waiting
+ Container pr-25-3564cfd7-aws-emulator-1 Healthy
+ Container pr-25-3564cfd7-aws-emulator-init-1 Starting
+ Container pr-25-3564cfd7-aws-emulator-init-1 Started
+ Container pr-25-3564cfd7-aws-emulator-init-1 Waiting
+ Container pr-25-3564cfd7-aws-emulator-1 Waiting
+ Container pr-25-3564cfd7-aws-emulator-1 Healthy
+ Container pr-25-3564cfd7-aws-emulator-init-1 Exited
+ Image pr-25-3564cfd7-aws-emulator-init Building
+ Image pr-25-3564cfd7-frontend Building
+ Image pr-25-3564cfd7-aws-emulator Building
+ Image pr-25-3564cfd7-backend Building
+ Image pr-25-3564cfd7-e2e Building
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.56kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile:
+#2 transferring dockerfile: 397B 0.0s done
+#2 DONE 0.2s
+
+#3 [internal] load metadata for mcr.microsoft.com/playwright:v1.56.1-noble
+#3 DONE 0.6s
+
+#4 [internal] load build context
+#4 transferring context:
+#4 transferring context: 34.12kB 0.0s done
+#4 DONE 0.2s
+
+#5 [1/5] FROM mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a
+#5 resolve mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a 0.1s done
+#5 DONE 0.2s
+
+#6 [2/5] WORKDIR /workspace/tests/e2e
+#6 CACHED
+
+#7 [3/5] COPY tests/e2e/package.json tests/e2e/package-lock.json ./
+#7 CACHED
+
+#8 [4/5] RUN npm ci --no-audit --no-fund
+#8 CACHED
+
+#9 [5/5] COPY tests/e2e ./
+#9 DONE 0.2s
+
+#10 exporting to image
+#10 exporting layers
+#10 exporting layers 0.5s done
+#10 exporting manifest sha256:b4478a6678b8a117d15b0931b199f5f0984bd00b7d463c534c04ff8278c14e21 0.1s done
+#10 exporting config sha256:0e57f342e8dc2fbf0a6dde160542a7f1ad7dc44cabda37f0d04f5a1cf4d03291
+#10 exporting config sha256:0e57f342e8dc2fbf0a6dde160542a7f1ad7dc44cabda37f0d04f5a1cf4d03291 0.1s done
+#10 exporting attestation manifest sha256:e8a2a6f875b8fee27d03a6526275cc9f2e04820046f55f82af0b765976daf483
+#10 exporting attestation manifest sha256:e8a2a6f875b8fee27d03a6526275cc9f2e04820046f55f82af0b765976daf483 0.1s done
+#10 exporting manifest list sha256:c4d4b1bf82c7b32390f6f78ab16ae55c29c0a53614338fabda932b4e8bdcdc02 0.1s done
+#10 naming to docker.io/library/pr-25-3564cfd7-e2e:latest 0.0s done
+#10 unpacking to docker.io/library/pr-25-3564cfd7-e2e:latest 0.1s done
+#10 DONE 1.2s
+
+#11 resolving provenance for metadata file
+#11 DONE 0.1s
+ Image pr-25-3564cfd7-e2e Built
+ Container pr-25-3564cfd7-e2e-run-0b2f917aa7fa Creating
+ Container pr-25-3564cfd7-e2e-run-0b2f917aa7fa Created
+
+> test
+> playwright test -g TC-077
+
+
+Running 1 test using 1 worker
+
+  ✓  1 specs/task-management.spec.ts:304:3 › task workflows › TC-077 CR-011 REQ-003 FUNC-003 QV-001 QV-011 switches createdAt sort and reflects selection (7.4s)
+
+  1 passed (15.7s)
+
+To open last HTML report run:
+
+  npx playwright show-report artifacts/html-report

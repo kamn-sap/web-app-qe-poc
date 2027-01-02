@@ -9,6 +9,7 @@ info:
     CR-001 でタスク優先度を追加。既存の `search` parameter は変更しない。
     CR-002 で新規添付の上限を5 MiB、申告 Content-Type を4種類に制限。
     CR-003 で event retry/DLQ 状態と eventId による冪等性を追加。
+    CR-011 でタスク一覧の createdAt asc/desc ソートを追加。
 x-revision-history:
   - revision: CR-001
     date: 2026-12-28
@@ -19,6 +20,9 @@ x-revision-history:
   - revision: CR-003
     date: 2026-12-29
     changes: retrying/dlq event 状態を追加。enqueue 失敗時は HTTP 201 と failed を維持。
+  - revision: CR-011
+    date: 2027-01-02
+    changes: GET /api/tasks に sort=asc|desc を追加し、省略時は desc を既定値とする。
 servers:
   - url: http://localhost:3000
     description: Docker Compose 開発用 API
@@ -117,9 +121,21 @@ paths:
           description: |
             有効なタスク優先度を1つ指定して絞り込む。省略した場合は全優先度を含める。
             search と併用した場合は両方の条件を適用する（AND）。複数値の指定は無効。
+        - in: query
+          name: sort
+          required: false
+          schema:
+            type: string
+            enum: [asc, desc]
+            default: desc
+          description: |
+            createdAt の昇順（asc）または降順（desc）で返す。省略時は desc。
+            createdAt が欠落または解析不能な既存レコードは epoch 1970-01-01T00:00:00.000Z
+            として読み取り時に補い、asc は先頭、desc は末尾とする。
+            複数指定と enum 外の値は 400 とする。
       responses:
         "200":
-          description: 認証済み利用者のタスクのみを返す。既存の並び順は変更しないが、順序は規定しない。
+          description: 認証済み利用者のタスクのみを、createdAt の asc または desc（省略時は desc）で返す。
           content:
             application/json:
               schema:
@@ -376,6 +392,7 @@ components:
         createdAt:
           type: string
           format: date-time
+          description: 保存時は必須。レガシー record の欠落時は一覧/APIの読み取り時に 1970-01-01T00:00:00.000Z として補う。
         updatedAt:
           type: string
           format: date-time
