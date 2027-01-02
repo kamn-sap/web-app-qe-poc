@@ -35,7 +35,7 @@ export interface TaskRecord {
   priority?: TaskPriority;
   eventId: string;
   processedEventIds?: string[];
-  createdAt: string;
+  createdAt?: string;
   updatedAt: string;
   eventStatus: "pending" | "retrying" | "processed" | "dlq" | "failed";
   attachments: AttachmentRecord[];

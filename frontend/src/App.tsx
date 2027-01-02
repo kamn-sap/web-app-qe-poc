@@ -12,6 +12,7 @@ interface User {
   userId: string;
   username: string;
 }
+type TaskSort = "asc" | "desc";
 
 const codePointLength = (value: string) => Array.from(value.trim()).length;
 const maxAttachmentSize = 5 * 1024 * 1024;
@@ -37,6 +38,7 @@ function App() {
   const [search, setSearch] = useState("");
   const [activeSearch, setActiveSearch] = useState("");
   const [activePriority, setActivePriority] = useState<TaskPriority | "all">("all");
+  const [activeSort, setActiveSort] = useState<TaskSort>("desc");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
@@ -47,10 +49,12 @@ function App() {
   const loadTasks = useCallback(async (
     query: string,
     selectedPriority: TaskPriority | "all" = "all",
+    selectedSort: TaskSort = "desc",
   ) => {
     const params = new URLSearchParams();
     if (query) params.set("search", query);
     if (selectedPriority !== "all") params.set("priority", selectedPriority);
+    params.set("sort", selectedSort);
     const result = await request<{ items: Task[] }>(`/api/tasks?${params}`);
     setTasks(result.items);
     return result.items;
@@ -64,7 +68,7 @@ function App() {
     request<User>("/api/auth/me")
       .then((currentUser) => {
         setUser(currentUser);
-        return loadTasks("");
+        return loadTasks("", "all", "desc");
       })
       .catch((sessionError: unknown) => {
         if (!(sessionError instanceof RequestError && sessionError.status === 401)) {
@@ -83,7 +87,7 @@ function App() {
       if (!active || attempts >= 60) return;
       attempts += 1;
       try {
-        const latest = await loadTasks(activeSearch, activePriority);
+        const latest = await loadTasks(activeSearch, activePriority, activeSort);
         if (
           active &&
           latest.some((task) => task.eventStatus === "pending" || task.eventStatus === "retrying")
@@ -94,12 +98,13 @@ function App() {
         if (active) setError(messageFor(pollError));
       }
     };
+
     timeout = window.setTimeout(poll, 500);
     return () => {
       active = false;
       if (timeout !== undefined) window.clearTimeout(timeout);
     };
-  }, [activePriority, activeSearch, loadTasks, pendingTaskIds, user]);
+  }, [activePriority, activeSearch, activeSort, loadTasks, pendingTaskIds, user]);
 
   const handleLogin = async (event: FormEvent) => {
     event.preventDefault();
@@ -110,7 +115,7 @@ function App() {
       const currentUser = await request<User>("/api/auth/me");
       setUser(currentUser);
       setPassword("");
-      await loadTasks("");
+      await loadTasks("", "all", activeSort);
     } catch (loginError) {
       setError(messageFor(loginError));
     } finally {
@@ -126,6 +131,7 @@ function App() {
       setTasks([]);
       setActiveSearch("");
       setActivePriority("all");
+      setActiveSort("desc");
     } catch (logoutError) {
       setError(messageFor(logoutError));
     }
@@ -151,7 +157,7 @@ function App() {
       setTitle("");
       setDescription("");
       setPriority("medium");
-      await loadTasks(activeSearch, activePriority);
+      await loadTasks(activeSearch, activePriority, activeSort);
     } catch (createError) {
       setError(messageFor(createError));
     } finally {
@@ -188,7 +194,7 @@ function App() {
         }),
       );
       setEditingId(null);
-      await loadTasks(activeSearch, activePriority);
+      await loadTasks(activeSearch, activePriority, activeSort);
     } catch (editError) {
       setError(messageFor(editError));
     } finally {
@@ -201,7 +207,7 @@ function App() {
     setError("");
     try {
       await request<void>(`/api/tasks/${task.taskId}`, { method: "DELETE" });
-      await loadTasks(activeSearch, activePriority);
+      await loadTasks(activeSearch, activePriority, activeSort);
     } catch (deleteError) {
       setError(messageFor(deleteError));
     }
@@ -212,7 +218,7 @@ function App() {
     setError("");
     const query = search.trim();
     try {
-      await loadTasks(query, activePriority);
+      await loadTasks(query, activePriority, activeSort);
       setActiveSearch(query);
     } catch (searchError) {
       setError(messageFor(searchError));
@@ -227,10 +233,24 @@ function App() {
     }
     setError("");
     try {
-      await loadTasks(activeSearch, nextPriority);
+      await loadTasks(activeSearch, nextPriority, activeSort);
       setActivePriority(nextPriority);
     } catch (priorityError) {
       setError(messageFor(priorityError));
+    }
+  };
+
+  const handleSortChange = async (value: string) => {
+    if (value !== "asc" && value !== "desc") {
+      setError("並び順の選択が無効です。");
+      return;
+    }
+    setError("");
+    try {
+      await loadTasks(activeSearch, activePriority, value);
+      setActiveSort(value);
+    } catch (sortError) {
+      setError(messageFor(sortError));
     }
   };
 
@@ -249,7 +269,7 @@ function App() {
     body.append("file", file);
     try {
       await request(`/api/tasks/${taskId}/attachments`, { method: "POST", body });
-      await loadTasks(activeSearch, activePriority);
+      await loadTasks(activeSearch, activePriority, activeSort);
     } catch (attachmentError) {
       setError(messageFor(attachmentError));
     }
@@ -284,7 +304,7 @@ function App() {
         `/api/tasks/${taskId}/attachments/${attachmentId}/content`,
         { method: "DELETE" },
       );
-      await loadTasks(activeSearch, activePriority);
+      await loadTasks(activeSearch, activePriority, activeSort);
     } catch (deleteError) {
       setError(messageFor(deleteError));
     }
@@ -374,6 +394,16 @@ function App() {
               <option value="medium">中 (medium)</option>
               <option value="low">低 (low)</option>
             </select>
+            <label className="visually-hidden" htmlFor="sort-order">作成日時の並び順</label>
+            <select
+              id="sort-order"
+              aria-label="作成日時の並び順"
+              value={activeSort}
+              onChange={(event) => void handleSortChange(event.currentTarget.value)}
+            >
+              <option value="desc">新しい順</option>
+              <option value="asc">古い順</option>
+            </select>
             <button type="submit">検索</button>
             <button
               className="secondary"
@@ -381,7 +411,7 @@ function App() {
               onClick={() => {
                 setSearch("");
                 setActiveSearch("");
-                void loadTasks("", activePriority);
+                void loadTasks("", activePriority, activeSort);
               }}
             >
               クリア

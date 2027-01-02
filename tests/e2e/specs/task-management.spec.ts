@@ -301,6 +301,34 @@ test.describe("task workflows", () => {
     expect(apiStatus.status).toBe("processed");
   });
 
+  test("TC-077 CR-011 REQ-003 FUNC-003 QV-001 QV-011 switches createdAt sort and reflects selection", async ({
+    page,
+    taskListPage,
+    runMarker,
+  }) => {
+    const oldest = `${runMarker}-oldest`;
+    const newest = `${runMarker}-newest`;
+    await taskListPage.createTask(oldest, `${runMarker} oldest fixture`);
+    await taskListPage.createTask(newest, `${runMarker} newest fixture`);
+
+    await taskListPage.search(runMarker);
+    await expect(page.getByLabel("作成日時の並び順")).toHaveValue("desc");
+
+    await taskListPage.sortByCreatedAt("asc");
+    await expect(page.getByLabel("作成日時の並び順")).toHaveValue("asc");
+    const ascendingTitles = await page
+      .locator("li.task-card h3")
+      .evaluateAll((headings) => headings.map((heading) => heading.textContent));
+    expect(ascendingTitles.indexOf(oldest)).toBeLessThan(ascendingTitles.indexOf(newest));
+
+    await taskListPage.sortByCreatedAt("desc");
+    await expect(page.getByLabel("作成日時の並び順")).toHaveValue("desc");
+    const descendingTitles = await page
+      .locator("li.task-card h3")
+      .evaluateAll((headings) => headings.map((heading) => heading.textContent));
+    expect(descendingTitles.indexOf(newest)).toBeLessThan(descendingTitles.indexOf(oldest));
+  });
+
   test("TC-032 REQ-010 FUNC-011 QV-001 QV-002 QV-012 creates edits displays and filters priorities", async ({
     page,
     taskListPage,
