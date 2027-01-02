@@ -23,6 +23,7 @@
 | [change-analysis-cr-006.md](./change-analysis-cr-006.md) | CR-006 Issue運用・QV確認記録 | 🔍 変更分析 |
 | [change-analysis-cr-007.md](./change-analysis-cr-007.md) | CR-007 リポジトリ内文書の日本語化 | 🔍 変更分析 |
 | [change-analysis-cr-008.md](./change-analysis-cr-008.md) | CR-008 failure-analysis 用 Vally eval | 🔍 変更分析 |
+| [change-analysis-cr-009.md](./change-analysis-cr-009.md) | CR-009 スキル補助スクリプトとコンテキスト活用（Issue #20、本文の CR-007 重複を記録） | 🔍 変更分析 |
   
 ## 🏷️ 格納ルール  
   

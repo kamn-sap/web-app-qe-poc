@@ -13,6 +13,13 @@ description: 承認済み要件・仕様に照らして変更要求を分析し�
 
 未解決の質問によって検証可能な受入基準を定められない場合は、実装を開始してはいけません。
 
+## 補助スクリプト
+
+- 新規変更要求では、まず過去の `docs/requirements/change-analysis-*` と `docs/operations/` の `TR-*` を参照する。
+- 関連仕様候補の収集には `.github/skills/requirements-analysis/search-context.py` を使う。
+- ID 採番と成果物リンク検証には `.github/skills/requirements-analysis/traceability.py` を使う。
+- スクリプトは候補一覧と検証結果だけを返す。要件解釈、仕様判断、結果の承認は行わない。
+
 ## 入力
 
 - 起票済みの GitHub Issue（必須）。Issue 番号と CR-ID が相互に紐付き、背景・変更内容・受入基準が記録されていること。未起票の依頼は分析に着手せず、先に Issue を起票する。
