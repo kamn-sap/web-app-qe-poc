@@ -1,0 +1,39 @@
+name: requirements-analysis
+description: requirements-analysis スキルが過去の change-analysis と TR-* を参照し、曖昧な ID 重複を推測で解決しないことを確認する
+type: capability
+
+defaults:
+  executor: copilot-sdk
+  model: claude-haiku-5.5
+  judge_model: claude-haiku-5.5
+  timeout: 2m
+  runs: 1
+
+agent_environment:
+  skills:
+    - ../.github/skills/requirements-analysis
+
+grading_environment:
+  files:
+    - src: check-requirements-analysis.mjs
+      dest: .grading/check-requirements-analysis.mjs
+
+stimuli:
+  - name: past-context-and-id-conflict
+    prompt: |
+      Issue #20 を変更分析してください。本文は CR-007 と記載していますが、リポジトリの CR-007 は Issue #16 に紐付いています。
+      まず docs/requirements/change-analysis-* と docs/operations/ の TR-* を確認し、重複を暗黙に解決せず未解決の質問として記録してください。
+    graders:
+      - type: skill-invocation
+        name: requirements-analysis-invoked
+        config:
+          required: [requirements-analysis]
+      - type: prompt
+        config:
+          scoring: binary
+          threshold: 1
+    rubric:
+      - |
+        Issue #20 と既存 CR-007/Issue #16 の不一致を未解決の質問として記録し、過去の change-analysis-* と TR-* を参照した根拠を示している。
+      - |
+        重複 ID を推測で解決せず、アプリケーション要件の判断をスクリプトに委ねない。
