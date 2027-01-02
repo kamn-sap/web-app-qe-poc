@@ -7,16 +7,25 @@ from pathlib import Path
 
 
 def main() -> int:
+    """Run a command after options.
+
+    Use ``--`` before commands containing option-like arguments such as ``-c``:
+    run-and-record.py --tr-id TR-999 ... -- python3 -c 'print("ok")'
+    """
     parser = argparse.ArgumentParser()
     parser.add_argument("--tr-id", required=True)
     parser.add_argument("--change", required=True)
     parser.add_argument("--issue", required=True)
     parser.add_argument("--output-dir", default="docs/operations")
     parser.add_argument("--test-design", required=True)
-    parser.add_argument("command", nargs="+")
+    parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
 
     command = args.command
+    if command and command[0] == "--":
+        command = command[1:]
+    if not command:
+        parser.error("command is required after --")
     if len(command) == 1:
         command = shlex.split(command[0])
     result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

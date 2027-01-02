@@ -1,12 +1,21 @@
 #!/usr/bin/env python3
 import argparse
-import re
 from pathlib import Path
 
 
 def extract_table(text: str) -> list[str]:
     lines = text.splitlines()
-    start = next((i for i, line in enumerate(lines) if "テスト ID (`TC-*`)" in line), None)
+    start = next(
+        (
+            i
+            for i, line in enumerate(lines)
+            if line.startswith("|")
+            and ("テスト" in line or "Test" in line)
+            and ("状態" in line or "Status" in line)
+            and ("証跡" in line or "Evidence" in line)
+        ),
+        None,
+    )
     if start is None:
         return []
     table = []

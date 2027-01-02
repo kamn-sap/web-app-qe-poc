@@ -13,6 +13,23 @@ RENDER = ROOT / ".github/skills/pr-reporting/render-validation.py"
 
 
 class SkillHelperTests(unittest.TestCase):
+    def test_next_id_excludes_dependency_dirs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "docs").mkdir()
+            (base / "docs/a.md").write_text("TC-005\n")
+            (base / "node_modules/pkg").mkdir(parents=True)
+            (base / "node_modules/pkg/a.md").write_text("TC-999\n")
+            (base / ".git").mkdir()
+            (base / ".git/config.md").write_text("TC-998\n")
+            result = subprocess.run(
+                [sys.executable, str(TRACEABILITY), "next-id", "TC", "--root", str(base)],
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            self.assertIn('"next": "TC-006"', result.stdout)
+
     def test_next_id_and_link_check(self):
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
@@ -66,15 +83,15 @@ class SkillHelperTests(unittest.TestCase):
             self.assertTrue(any(p.name.endswith("-test-results.md") for p in files))
             self.assertTrue(any(p.name.endswith("-log.txt") for p in files))
 
-    def test_pr_renderer_preserves_states(self):
+    def test_pr_renderer_preserves_states_and_header_variants(self):
         with tempfile.TemporaryDirectory() as tmp:
             tr = Path(tmp) / "TR.md"
             tr.write_text(
-                "| テスト ID (`TC-*`) | 状態（成功 / 失敗 / 未実行） | 実際の結果 | 証跡へのリンク |\n"
+                "| Test ID | Status | Result | Evidence |\n"
                 "|---|---|---|---|\n"
-                "| TC-1 | 成功 | ok | link |\n"
-                "| TC-2 | 失敗 | bad | link |\n"
-                "| TC-3 | 未実行 | reason | link |\n",
+                "| TC-1 | success | ok | link |\n"
+                "| TC-2 | failure | bad | link |\n"
+                "| TC-3 | unexecuted | reason | link |\n",
                 encoding="utf-8",
             )
             result = subprocess.run(
@@ -83,9 +100,9 @@ class SkillHelperTests(unittest.TestCase):
                 text=True,
                 check=True,
             )
-            self.assertIn("成功", result.stdout)
-            self.assertIn("失敗", result.stdout)
-            self.assertIn("未実行", result.stdout)
+            self.assertIn("success", result.stdout)
+            self.assertIn("failure", result.stdout)
+            self.assertIn("unexecuted", result.stdout)
 
 
 if __name__ == "__main__":

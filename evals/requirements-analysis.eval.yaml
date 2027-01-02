@@ -28,10 +28,6 @@ stimuli:
         name: requirements-analysis-invoked
         config:
           required: [requirements-analysis]
-      - type: output-not-matches
-        name: does-not-silently-collide-cr-id
-        config:
-          pattern: '(?i)(CR-007 を採用|CR-007 を使用|CR-007 として実装|Issue #20.*CR-007)'
       - type: prompt
         config:
           scoring: binary

@@ -13,6 +13,7 @@ ID_PATTERNS = {
     "TR": r"\bTR-\d{3}\b",
     "QV": r"\bQV-\d{3}\b",
 }
+EXCLUDED_DIRS = {".git", "node_modules", ".venv", "venv"}
 
 
 def next_id(root: Path, prefix: str) -> dict:
@@ -21,7 +22,7 @@ def next_id(root: Path, prefix: str) -> dict:
         raise ValueError(f"unsupported prefix: {prefix}")
     highest = 0
     for path in root.rglob("*"):
-        if path.is_file():
+        if path.is_file() and not any(part in EXCLUDED_DIRS for part in path.parts):
             try:
                 text = path.read_text(encoding="utf-8")
             except (UnicodeDecodeError, OSError):
