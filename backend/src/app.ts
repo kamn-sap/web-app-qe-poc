@@ -39,6 +39,7 @@ const allowedAttachmentContentTypes = new Set([
   "application/pdf",
   "text/plain",
 ]);
+const epochCreatedAt = "1970-01-01T00:00:00.000Z";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -51,7 +52,7 @@ const taskResponse = (task: TaskRecord) => ({
   title: task.title,
   description: task.description,
   priority: task.priority ?? "medium",
-  createdAt: task.createdAt,
+  createdAt: task.createdAt ?? epochCreatedAt,
   updatedAt: task.updatedAt,
   eventStatus: task.eventStatus,
   attachments: task.attachments ?? [],
@@ -156,12 +157,21 @@ export const createApp = () => {
     const ownerId = getAuthenticatedUserId(request);
     const query = typeof request.query.search === "string" ? request.query.search.trim() : "";
     const priority = request.query.priority;
+    const sort = request.query.sort;
     if (priority !== undefined && !isTaskPriority(priority)) {
       throw new ApiError(
         400,
         "VALIDATION_ERROR",
         "Request validation failed",
         [{ field: "priority", message: "Must be high, medium, or low" }],
+      );
+    }
+    if (sort !== undefined && (typeof sort !== "string" || (sort !== "asc" && sort !== "desc"))) {
+      throw new ApiError(
+        400,
+        "VALIDATION_ERROR",
+        "Request validation failed",
+        [{ field: "sort", message: "Must be asc or desc" }],
       );
     }
     const tasks = await listTasks(ownerId);
@@ -177,7 +187,17 @@ export const createApp = () => {
       priority === undefined
         ? searchResults
         : searchResults.filter((task) => (task.priority ?? "medium") === priority);
-    response.json({ items: results.map(taskResponse) });
+    const selectedSort = sort === undefined ? "desc" : sort;
+    const sorted = [...results].sort((left, right) => {
+      const leftTime = Date.parse(left.createdAt ?? epochCreatedAt);
+      const rightTime = Date.parse(right.createdAt ?? epochCreatedAt);
+      const normalizedLeftTime = Number.isNaN(leftTime) ? 0 : leftTime;
+      const normalizedRightTime = Number.isNaN(rightTime) ? 0 : rightTime;
+      return selectedSort === "asc"
+        ? normalizedLeftTime - normalizedRightTime
+        : normalizedRightTime - normalizedLeftTime;
+    });
+    response.json({ items: sorted.map(taskResponse) });
   });
 
   app.post("/api/tasks", async (request, response) => {

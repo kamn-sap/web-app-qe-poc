@@ -175,6 +175,168 @@ describe("CR-001 task priority", () => {
     }
   });
 
+  it("TC-073 REQ-003 QV-001 QV-002 sorts by createdAt ascending descending and defaults to descending", async () => {
+    const agent = await authenticatedAgent();
+    const marker = randomUUID();
+    const fixtures = [
+      { taskId: randomUUID(), title: `${marker} oldest`, createdAt: "2024-01-01T00:00:00.000Z" },
+      { taskId: randomUUID(), title: `${marker} middle`, createdAt: "2025-01-01T00:00:00.000Z" },
+      { taskId: randomUUID(), title: `${marker} newest`, createdAt: "2026-01-01T00:00:00.000Z" },
+    ];
+
+    try {
+      for (const fixture of fixtures) {
+        await documentClient.send(
+          new PutCommand({
+            TableName: config.tableName,
+            Item: {
+              PK: `USER#${ownerId}`,
+              SK: `TASK#${fixture.taskId}`,
+              entityType: "TASK",
+              taskId: fixture.taskId,
+              ownerId,
+              title: fixture.title,
+              description: "",
+              priority: "medium",
+              createdAt: fixture.createdAt,
+              updatedAt: fixture.createdAt,
+              eventStatus: "processed",
+              attachments: [],
+            },
+          }),
+        );
+      }
+
+      const defaultResult = await agent.get(`/api/tasks?search=${marker}`).expect(200);
+      expect(defaultResult.body.items.map((task: { taskId: string }) => task.taskId)).toEqual([
+        fixtures[2].taskId,
+        fixtures[1].taskId,
+        fixtures[0].taskId,
+      ]);
+
+      const ascending = await agent.get(`/api/tasks?search=${marker}&sort=asc`).expect(200);
+      expect(ascending.body.items.map((task: { taskId: string }) => task.taskId)).toEqual([
+        fixtures[0].taskId,
+        fixtures[1].taskId,
+        fixtures[2].taskId,
+      ]);
+
+      const descending = await agent.get(`/api/tasks?search=${marker}&sort=desc`).expect(200);
+      expect(descending.body.items.map((task: { taskId: string }) => task.taskId)).toEqual([
+        fixtures[2].taskId,
+        fixtures[1].taskId,
+        fixtures[0].taskId,
+      ]);
+    } finally {
+      await deleteTaskItems(fixtures.map((fixture) => ({ ownerId, taskId: fixture.taskId })));
+    }
+  });
+
+  it("TC-074 REQ-003 QV-002 rejects invalid sort values and repeated sort parameters", async () => {
+    const agent = await authenticatedAgent();
+    await agent.get("/api/tasks?sort=newest").expect(400);
+    await agent.get("/api/tasks?sort=asc&sort=desc").expect(400);
+  });
+
+  it("TC-075 REQ-003 REQ-010 QV-002 treats createdAt-missing records as epoch zero", async () => {
+    const agent = await authenticatedAgent();
+    const marker = randomUUID();
+    const legacyTaskId = randomUUID();
+    const datedTaskId = randomUUID();
+
+    try {
+      await putTaskItem(ownerId, datedTaskId, `${marker} dated`, "medium");
+      await documentClient.send(
+        new PutCommand({
+          TableName: config.tableName,
+          Item: {
+            PK: `USER#${ownerId}`,
+            SK: `TASK#${legacyTaskId}`,
+            entityType: "TASK",
+            taskId: legacyTaskId,
+            ownerId,
+            title: `${marker} legacy`,
+            description: "",
+            priority: "medium",
+            updatedAt: "2025-01-01T00:00:00.000Z",
+            eventStatus: "processed",
+            attachments: [],
+          },
+        }),
+      );
+
+      const ascending = await agent.get(`/api/tasks?search=${marker}&sort=asc`).expect(200);
+      expect(ascending.body.items.map((task: { taskId: string }) => task.taskId)).toEqual([
+        legacyTaskId,
+        datedTaskId,
+      ]);
+      expect(ascending.body.items[0].createdAt).toBe("1970-01-01T00:00:00.000Z");
+
+      const descending = await agent.get(`/api/tasks?search=${marker}&sort=desc`).expect(200);
+      expect(descending.body.items.map((task: { taskId: string }) => task.taskId)).toEqual([
+        datedTaskId,
+        legacyTaskId,
+      ]);
+    } finally {
+      await deleteTaskItems([
+        { ownerId, taskId: legacyTaskId },
+        { ownerId, taskId: datedTaskId },
+      ]);
+    }
+  });
+
+  it("TC-076 REQ-002 REQ-003 REQ-010 QV-002 QV-021 ANDs search priority and sort with owner scope", async () => {
+    const agent = await authenticatedAgent();
+    const marker = randomUUID();
+    const ownerHighOld = randomUUID();
+    const ownerHighNew = randomUUID();
+    const ownerLow = randomUUID();
+    const otherHigh = randomUUID();
+
+    try {
+      await putTaskItem(ownerId, ownerHighOld, `${marker} old high`, "high");
+      await putTaskItem(ownerId, ownerHighNew, `${marker} new high`, "high");
+      await putTaskItem(ownerId, ownerLow, `${marker} low`, "low");
+      await putTaskItem("another-user", otherHigh, `${marker} other high`, "high");
+
+      await documentClient.send(
+        new PutCommand({
+          TableName: config.tableName,
+          Item: {
+            ...taskItem(ownerId, ownerHighOld, `${marker} old high`, "high"),
+            createdAt: "2024-01-01T00:00:00.000Z",
+          },
+        }),
+      );
+      await documentClient.send(
+        new PutCommand({
+          TableName: config.tableName,
+          Item: {
+            ...taskItem(ownerId, ownerHighNew, `${marker} new high`, "high"),
+            createdAt: "2026-01-01T00:00:00.000Z",
+          },
+        }),
+      );
+
+      const filtered = await agent
+        .get(`/api/tasks?search=${marker}&priority=high&sort=asc`)
+        .expect(200);
+      expect(filtered.body.items.map((task: { taskId: string }) => task.taskId)).toEqual([
+        ownerHighOld,
+        ownerHighNew,
+      ]);
+      expect(filtered.body.items.map((task: { taskId: string }) => task.taskId))
+        .not.toContain(otherHigh);
+    } finally {
+      await deleteTaskItems([
+        { ownerId, taskId: ownerHighOld },
+        { ownerId, taskId: ownerHighNew },
+        { ownerId, taskId: ownerLow },
+        { ownerId: "another-user", taskId: otherHigh },
+      ]);
+    }
+  });
+
   it("TC-030 REQ-003 REQ-010 QV-001 QV-002 filters priority and ANDs it with text search", async () => {
     const agent = await authenticatedAgent();
     const marker = randomUUID();

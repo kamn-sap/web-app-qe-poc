@@ -103,4 +103,20 @@ export class TaskListPage {
       throw new Error(`Priority filter failed with HTTP ${response.status()}`);
     }
   }
+
+  async sortByCreatedAt(sort: "asc" | "desc"): Promise<void> {
+    const responsePromise = this.page.waitForResponse((response) => {
+      const url = new URL(response.url());
+      return (
+        url.pathname === "/api/tasks" &&
+        url.searchParams.get("sort") === sort &&
+        response.request().method() === "GET"
+      );
+    });
+    await this.page.getByLabel("作成日時の並び順").selectOption(sort);
+    const response = await responsePromise;
+    if (!response.ok()) {
+      throw new Error(`Task sort failed with HTTP ${response.status()}`);
+    }
+  }
 }

@@ -32,6 +32,7 @@
 | `TR-012` | CR-008 failure-analysis 用 Vally eval 静的検証結果 | CR-008 | 2026-12-30 | YAML・grader・ignore 検証済み（Vally lint / eval 未実行、人間レビュー前） | [cr-008-test-results.md](./cr-008-test-results.md) |
 | `TR-013` | CR-009 スキル補助スクリプト・Eval検証結果 | CR-009 | 2027-01-02 | スクリプト正常/異常系・Eval静的検証済み（Vally/eval runtime 未実行、人間レビュー前） | [cr-009-test-results.md](./cr-009-test-results.md) |
 | `TR-014` | CR-010 Copilot setup workflow テスト結果 | CR-010 | 2027-01-02 | Compose起動・seed・API smoke・backend検査済み（GitHub Actions runner 未実行、人間レビュー前） | [cr-010-test-results.md](./cr-010-test-results.md) |
+| `TR-015` | CR-011 タスク一覧作成日時ソートテスト結果 | CR-011 | 2027-01-02 | API結合・E2E・仕様整合検査を記録（人間レビュー前） | [cr-011-test-results.md](./cr-011-test-results.md) |
 
 新しいテスト結果または運用評価を作成した場合は、この表に ID（運用評価に ID がない場合は `—`）、タイトル、関連 CR、作成日、ステータス、ファイルへの相対リンクを追記し、作成日昇順を保ってください。
 

@@ -1,0 +1,218 @@
+
+> test
+> vitest run --testTimeout 40000
+
+
+ RUN  v3.2.4 /app
+
+ ✓ test/task-validation.test.ts (3 tests) 34ms
+stderr | test/task-api.test.ts > TC-003 task CRUD and TC-005 search > TC-013/014 exercises real S3 attachment and SQS worker success paths
+Task creation event enqueue failed {
+  taskId: [32m'89266f8d-ad9b-4f1f-a191-fcd73ddbb8ff'[39m,
+  message: [32m'SQS-compatible queue is unavailable'[39m
+}
+
+stderr | test/task-priority.test.ts > CR-001 task priority > TC-027 REQ-010 QV-001 QV-002 QV-022 defaults and persists each supported priority
+Task creation event enqueue failed {
+  taskId: [32m'0360d5d7-3089-4f35-9fd9-7057183a1a64'[39m,
+  message: [32m'SQS-compatible queue is unavailable'[39m
+}
+
+stderr | test/auth.test.ts > TC-009 AWS dependency failure > marks the saved task failed when the SQS queue URL is not configured
+Task creation event enqueue failed {
+  taskId: [32m'a0292dfc-6f86-4e6e-91f9-fbb5cbc2b224'[39m,
+  message: [32m'SQS-compatible queue is unavailable'[39m
+}
+
+stderr | test/task-api.test.ts > CR-002 TD-006 attachment type and size validation > TC-033 REQ-005 QV-002 QV-008 QV-022 accepts each permitted Content-Type
+Task creation event enqueue failed {
+  taskId: [32m'cf898092-212d-4fda-a388-cd8b4e53c76e'[39m,
+  message: [32m'SQS-compatible queue is unavailable'[39m
+}
+
+stderr | test/task-priority.test.ts > CR-001 task priority > TC-027 REQ-010 QV-001 QV-002 QV-022 defaults and persists each supported priority
+Task creation event enqueue failed {
+  taskId: [32m'31eebff9-0ab0-45aa-9b2d-dbd30f142acf'[39m,
+  message: [32m'SQS-compatible queue is unavailable'[39m
+}
+
+ ✓ test/auth.test.ts (4 tests) 1148ms
+   ✓ TC-009 AWS dependency failure > marks the saved task failed when the SQS queue URL is not configured  868ms
+stderr | test/task-priority.test.ts > CR-001 task priority > TC-027 REQ-010 QV-001 QV-002 QV-022 defaults and persists each supported priority
+Task creation event enqueue failed {
+  taskId: [32m'c80f98ed-85b4-4fae-bb49-90b7386cb85b'[39m,
+  message: [32m'SQS-compatible queue is unavailable'[39m
+}
+
+stderr | test/task-priority.test.ts > CR-001 task priority > TC-027 REQ-010 QV-001 QV-002 QV-022 defaults and persists each supported priority
+Task creation event enqueue failed {
+  taskId: [32m'42c9d72e-0f60-436f-b9a1-d14f7cefc134'[39m,
+  message: [32m'SQS-compatible queue is unavailable'[39m
+}
+
+stderr | test/task-api.test.ts > CR-002 TD-006 attachment type and size validation > TC-034 REQ-005 QV-002 QV-008 accepts a permitted file of exactly 5 MiB
+Task creation event enqueue failed {
+  taskId: [32m'0f4ee787-5d91-4268-8bb5-89478e12d230'[39m,
+  message: [32m'SQS-compatible queue is unavailable'[39m
+}
+
+ ❯ test/worker.test.ts (4 tests | 2 failed) 2146ms
+   × TD-007 SQS worker reliability > TC-040 REQ-006 REQ-007 QV-008 QV-017 verifies main and DLQ queue configuration 40ms
+     → TC-040/042 requires the configured AWS Emulator SQS client
+   ✓ TD-007 SQS worker reliability > TC-041 REQ-006 QV-017 QV-019 retries once and acknowledges after success  1283ms
+   × TD-007 SQS worker reliability > TC-042 REQ-006 QV-008 QV-019 QV-020 redrives a third failed delivery to a DLQ 7ms
+     → TC-040/042 requires the configured AWS Emulator SQS client
+   ✓ TD-007 SQS worker reliability > TC-043 REQ-002 REQ-006 QV-017 QV-022 records a processed event ID only once  808ms
+stderr | test/task-priority.test.ts > CR-001 task priority > TC-028 REQ-004 REQ-010 QV-002 QV-022 updates valid values and rejects invalid values
+Task creation event enqueue failed {
+  taskId: [32m'89f82fbb-c42f-4e99-9f00-ce08cedc5454'[39m,
+  message: [32m'SQS-compatible queue is unavailable'[39m
+}
+
+stderr | test/task-api.test.ts > CR-002 TD-006 attachment type and size validation > TC-035 REQ-005 QV-002 QV-022 rejects 5 MiB plus one byte before S3
+Task creation event enqueue failed {
+  taskId: [32m'37c71714-d35e-4777-8c51-e5ac0610e504'[39m,
+  message: [32m'SQS-compatible queue is unavailable'[39m
+}
+
+stderr | test/task-api.test.ts > CR-002 TD-006 attachment type and size validation > TC-036 REQ-005 QV-002 QV-022 rejects a non-permitted Content-Type before S3
+Task creation event enqueue failed {
+  taskId: [32m'3ad08320-5977-4a1c-8829-1dd85b4ea37b'[39m,
+  message: [32m'SQS-compatible queue is unavailable'[39m
+}
+
+stderr | test/task-api.test.ts > CR-002 TC-038 attachment lifecycle regression > deletes an existing S3 object when its owning task is deleted
+Task creation event enqueue failed {
+  taskId: [32m'4faa168a-7401-4fea-8fa2-f484e3b7a929'[39m,
+  message: [32m'SQS-compatible queue is unavailable'[39m
+}
+
+stderr | test/task-api.test.ts > TC-015 S3 dependency failure > returns 503 and does not add attachment metadata when S3 fails
+Task creation event enqueue failed {
+  taskId: [32m'16acf1c9-a0a2-422c-8f04-a401b6a19e5b'[39m,
+  message: [32m'SQS-compatible queue is unavailable'[39m
+}
+
+ ❯ test/task-api.test.ts (8 tests | 4 failed) 4308ms
+   × TC-003 task CRUD and TC-005 search > TC-013/014 exercises real S3 attachment and SQS worker success paths 526ms
+     → expected [ 'pending', 'processed' ] to include 'failed'
+   × CR-002 TD-006 attachment type and size validation > TC-033 REQ-005 QV-002 QV-008 QV-022 accepts each permitted Content-Type 981ms
+     → expected 201 "Created", got 503 "Service Unavailable"
+   × CR-002 TD-006 attachment type and size validation > TC-034 REQ-005 QV-002 QV-008 accepts a permitted file of exactly 5 MiB 945ms
+     → {"error":{"code":"DEPENDENCY_UNAVAILABLE","message":"S3-compatible storage is unavailable"}}: expected 503 to be 201 // Object.is equality
+   ✓ CR-002 TD-006 attachment type and size validation > TC-035 REQ-005 QV-002 QV-022 rejects 5 MiB plus one byte before S3  519ms
+   ✓ CR-002 TD-006 attachment type and size validation > TC-036 REQ-005 QV-002 QV-022 rejects a non-permitted Content-Type before S3  399ms
+   × CR-002 TC-038 attachment lifecycle regression > deletes an existing S3 object when its owning task is deleted 302ms
+     → expected 201 "Created", got 503 "Service Unavailable"
+   ✓ TC-015 S3 dependency failure > returns 503 and does not add attachment metadata when S3 fails 290ms
+   ✓ TC-008 owner authorization > does not reveal or mutate a task owned by another user  336ms
+ ✓ test/task-priority.test.ts (9 tests) 5729ms
+   ✓ CR-001 task priority > TC-027 REQ-010 QV-001 QV-002 QV-022 defaults and persists each supported priority  2073ms
+   ✓ CR-001 task priority > TC-028 REQ-004 REQ-010 QV-002 QV-022 updates valid values and rejects invalid values  1142ms
+   ✓ CR-001 task priority > TC-029 REQ-010 QV-002 QV-022 QV-031 treats a task without priority as medium  544ms
+   ✓ CR-001 task priority > TC-073 REQ-003 QV-001 QV-002 sorts by createdAt ascending descending and defaults to descending  433ms
+   ✓ CR-001 task priority > TC-076 REQ-002 REQ-003 REQ-010 QV-002 QV-021 ANDs search priority and sort with owner scope  535ms
+   ✓ CR-001 task priority > TC-030 REQ-003 REQ-010 QV-001 QV-002 filters priority and ANDs it with text search  448ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 6 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/task-api.test.ts > TC-003 task CRUD and TC-005 search > TC-013/014 exercises real S3 attachment and SQS worker success paths
+AssertionError: expected [ 'pending', 'processed' ] to include 'failed'
+ ❯ test/task-api.test.ts:71:38
+     69|       .expect(201);
+     70|     const taskId = created.body.taskId as string;
+     71|     expect(["pending", "processed"]).toContain(created.body.eventStatu…
+       |                                      ^
+     72|
+     73|     try {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/6]⎯
+
+ FAIL  test/task-api.test.ts > CR-002 TD-006 attachment type and size validation > TC-033 REQ-005 QV-002 QV-008 QV-022 accepts each permitted Content-Type
+Error: expected 201 "Created", got 503 "Service Unavailable"
+ ❯ test/task-api.test.ts:169:12
+    167|           .post(`/api/tasks/${taskId}/attachments`)
+    168|           .attach("file", content, { filename, contentType })
+    169|           .expect(201);
+       |            ^
+    170|         expect(uploaded.body.contentType).toBe(contentType);
+    171|         expect(uploaded.body.size).toBe(content.byteLength);
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:309:14
+ ❯ node_modules/supertest/lib/test.js:365:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:342:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:195:23
+ ❯ localAssert node_modules/supertest/lib/test.js:138:14
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:152:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/6]⎯
+
+ FAIL  test/task-api.test.ts > CR-002 TD-006 attachment type and size validation > TC-034 REQ-005 QV-002 QV-008 accepts a permitted file of exactly 5 MiB
+AssertionError: {"error":{"code":"DEPENDENCY_UNAVAILABLE","message":"S3-compatible storage is unavailable"}}: expected 503 to be 201 // Object.is equality
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- 201[39m
+[31m+ 503[39m
+
+ ❯ test/task-api.test.ts:200:58
+    198|           contentType: "text/plain",
+    199|         });
+    200|       expect(uploadResponse.status, uploadResponse.text).toBe(201);
+       |                                                          ^
+    201|       const uploaded = uploadResponse;
+    202|       expect(uploaded.body.size).toBe(5 * 1024 * 1024);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/6]⎯
+
+ FAIL  test/task-api.test.ts > CR-002 TC-038 attachment lifecycle regression > deletes an existing S3 object when its owning task is deleted
+Error: expected 201 "Created", got 503 "Service Unavailable"
+ ❯ test/task-api.test.ts:303:10
+    301|           contentType: "text/plain",
+    302|         })
+    303|         .expect(201);
+       |          ^
+    304|       const task = await agent.get(`/api/tasks/${taskId}`).expect(200);
+    305|       objectKey = task.body.attachments[0].key as string;
+ ❯ Test._assertStatus node_modules/supertest/lib/test.js:309:14
+ ❯ node_modules/supertest/lib/test.js:365:13
+ ❯ Test._assertFunction node_modules/supertest/lib/test.js:342:13
+ ❯ Test.assert node_modules/supertest/lib/test.js:195:23
+ ❯ localAssert node_modules/supertest/lib/test.js:138:14
+ ❯ Server.<anonymous> node_modules/supertest/lib/test.js:152:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/6]⎯
+
+ FAIL  test/worker.test.ts > TD-007 SQS worker reliability > TC-040 REQ-006 REQ-007 QV-008 QV-017 verifies main and DLQ queue configuration
+Error: TC-040/042 requires the configured AWS Emulator SQS client
+ ❯ getSqs test/worker.test.ts:40:11
+     38| const getSqs = () => {
+     39|   if (!sqsClient || !config.sqsQueueUrl) {
+     40|     throw new Error("TC-040/042 requires the configured AWS Emulator S…
+       |           ^
+     41|   }
+     42|   return { client: sqsClient, queueUrl: config.sqsQueueUrl };
+ ❯ test/worker.test.ts:73:34
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/6]⎯
+
+ FAIL  test/worker.test.ts > TD-007 SQS worker reliability > TC-042 REQ-006 QV-008 QV-019 QV-020 redrives a third failed delivery to a DLQ
+Error: TC-040/042 requires the configured AWS Emulator SQS client
+ ❯ getSqs test/worker.test.ts:40:11
+     38| const getSqs = () => {
+     39|   if (!sqsClient || !config.sqsQueueUrl) {
+     40|     throw new Error("TC-040/042 requires the configured AWS Emulator S…
+       |           ^
+     41|   }
+     42|   return { client: sqsClient, queueUrl: config.sqsQueueUrl };
+ ❯ test/worker.test.ts:160:24
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/6]⎯
+
+
+ Test Files  2 failed | 3 passed (5)
+      Tests  6 failed | 22 passed (28)
+   Start at  08:28:09
+   Duration  9.22s (transform 1.67s, setup 0ms, collect 9.22s, tests 13.36s, environment 5ms, prepare 2.23s)
+
+exit_code=1
