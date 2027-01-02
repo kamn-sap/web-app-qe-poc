@@ -7,6 +7,7 @@
 - 関連機能 (`FUNC-*`): 該当なし。アプリケーション機能は変更しない
 - 品質観点 (`QV-*`): `QV-029`、`QV-030`、`QV-031`
 - 変更分析: [CR-010](../requirements/change-analysis-cr-010.md)
+- 実行結果: [TR-014](../operations/cr-010-test-results.md)
 
 ## 範囲と方針
 
@@ -22,7 +23,7 @@
 | --- | --- | --- | --- | --- | --- |
 | `TC-070` | Workflow は存在し、ジョブ名、トリガー、paths、必要なコマンドを満たし、E2E Compose を参照しない | 該当なし | `QV-029`, `QV-030`, `QV-031` | 静的解析 | 高 |
 | `TC-071` | Compose スタックが起動し、seed と API smoke が成功し、backend の test と typecheck を実行できる | 該当なし | `QV-029`, `QV-031` | 結合/単体 | 高 |
-| `TC-072` | workflow の失敗時には設定済みの実行結果を隠さず、E2E が setup に含まれないことを再確認する | 該当なし | `QV-029`, `QV-031` | 静的/回帰 | 中 |
+| `TC-072` | workflow の失敗時には設定済みの実行結果を隠さず、E2E が setup に含まれないこと、および operations の実行結果 ID が一意で索引と一致することを再確認する | 該当なし | `QV-029`, `QV-031` | 静的/回帰 | 中 |
 
 ### `TC-070` — Workflow 静的検査
 
@@ -49,16 +50,17 @@
 - 後処理: 検証後に `docker compose down --remove-orphans` を実行し、失敗時もログを取得してからクリーンアップする。
 - 証跡: 各コマンドの終了コード、stdout/stderr、失敗時の `docker compose logs`。
 
-### `TC-072` — E2E除外と失敗証跡の回帰
+### `TC-072` — E2E除外・失敗証跡・実行結果 ID の回帰
 
 - 前提条件とデータ: 作成した workflow と既存の `tests/e2e/compose.e2e.yaml`。
 - 手順:
   1. workflow のファイル本文と step 名から E2E compose の参照を検索する。
   2. workflow に失敗時のエラーを隠す無条件のスキップや成功を偽装するフォールバックがないことを確認する。
   3. `docker compose config --quiet` を実行する。
-- 期待結果: E2E compose 参照はなく、失敗コマンドの終了コードがジョブ失敗に反映され、通常 Compose 設定は妥当である。
+  4. `docs/operations/` の実行結果ファイルと索引を確認し、各 `TR-*` が一意で相互に一致することを検証する。
+- 期待結果: E2E compose 参照はなく、失敗コマンドの終了コードがジョブ失敗に反映され、通常 Compose 設定は妥当である。CR-009 と CR-010 の実行結果 ID はそれぞれ `TR-013` と `TR-014` で、重複せず索引に一致する。
 - 後処理: なし。
-- 証跡: 検索結果、`docker compose config --quiet` の終了コード、差分。
+- 証跡: 検索結果、`docker compose config --quiet` の終了コード、実行結果 ID と索引の照合、差分。
 
 ## 網羅性と不足
 

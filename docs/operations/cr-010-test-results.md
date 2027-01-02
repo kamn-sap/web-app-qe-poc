@@ -1,6 +1,6 @@
 # CR-010 テスト実行結果
 
-- 実行結果 ID: `TR-013`
+- 実行結果 ID: `TR-014`
 - 実行日: 2027-01-02
 - 変更要求 / Issue: `CR-010` / [#22](https://github.com/kamn-sap/web-app-qe-poc/issues/22)
 - 環境・バージョン: Linux、Docker Compose、Node.js backend container
@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | `TC-070` | 成功 | Workflow のジョブ名、トリガー、paths、起動・seed・smoke コマンド、E2E Compose 非包含を静的検査した。 | [setup workflow](../../.github/workflows/copilot-setup-steps.yml) |
 | `TC-071` | 成功 | Compose 起動、seed、API smoke、backend 24 tests、backend typecheck がローカルで成功した。 | [compose](../../compose.yaml) |
-| `TC-072` | 成功 | E2E Compose 参照がないことと Compose 設定の妥当性を確認した。失敗を隠すフォールバックは追加していない。 | [setup workflow](../../.github/workflows/copilot-setup-steps.yml) |
+| `TC-072` | 成功 | E2E Compose 参照がないこと、Compose 設定の妥当性、operations の実行結果 ID が重複せず索引と一致することを確認した。失敗を隠すフォールバックは追加していない。 | [setup workflow](../../.github/workflows/copilot-setup-steps.yml)、[operations index](./README.md) |
 
 ## 検査
 
@@ -19,6 +19,8 @@
 | `python3 - <<'PY' ...` | 0 | 成功 | `Workflow static acceptance checks passed` |
 | `docker compose config --quiet` | 0 | 成功 | Compose 設定が有効 |
 | `python3 .github/skills/requirements-analysis/traceability.py link-check --root .` | 0 | 成功 | `{"valid": true, "errors": []}` |
+| `python3 .github/skills/requirements-analysis/traceability.py next-id TR --root docs/operations` | 0 | 成功 | 既存最大 ID `TR-013` の次として本記録に `TR-014` を割り当てた |
+| operations の結果ファイルと索引の ID 一意性確認 | 0 | 成功 | すべての実行結果 ID が一意で、`README.md` の CR-010 行が `TR-014` を参照 |
 | `git diff --check` | 0 | 成功 | 空白エラーなし |
 | `mkdir -p .local/dynamodb` / `chmod 0777 .local/dynamodb` | 0 | 成功 | DynamoDB データディレクトリを準備 |
 | `docker compose up --build -d` | 0 | 成功 | AWS Emulator、初期化、backend、worker、frontend が起動 |
