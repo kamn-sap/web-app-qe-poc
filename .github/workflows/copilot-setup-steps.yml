@@ -1,0 +1,46 @@
+name: Copilot Setup Steps
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "compose.yaml"
+      - "backend/**"
+      - "frontend/**"
+      - "infra/aws-emulator/**"
+      - ".github/workflows/copilot-setup-steps.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "compose.yaml"
+      - "backend/**"
+      - "frontend/**"
+      - "infra/aws-emulator/**"
+      - ".github/workflows/copilot-setup-steps.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  copilot-setup-steps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Prepare DynamoDB Local data directory
+        run: |
+          mkdir -p .local/dynamodb
+          sudo chown 1000:1000 .local/dynamodb
+
+      - name: Start application stack
+        run: docker compose up --build -d
+
+      - name: Seed test data
+        run: docker compose exec -T backend npm run seed
+
+      - name: Verify API smoke
+        run: docker compose exec -T backend npm run smoke:api
